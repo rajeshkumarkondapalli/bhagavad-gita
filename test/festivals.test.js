@@ -103,3 +103,34 @@ test('the festival pages for search engines are up to date', async () => {
   }).map(([path]) => path);
   assert.deepEqual(stale, [], 'run: npm run pages');
 });
+
+test('every language covers the whole site', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { CONTENT, VERSES } = await import('../js/content/index.js');
+  const P = await import('../js/panchang.js');
+  const { LANGS, DEFAULT_LANG } = await import('../js/lang/index.js');
+  assert.deepEqual([DEFAULT_LANG, ...Object.keys(LANGS)], ['en', 'en', 'te', 'ta', 'kn', 'hi']);
+  const lists = { star: P.NAKSHATRA, yoga: P.YOGA, sign: P.RASHI, month: P.MASA, weekday: P.VARA, season: P.RITU, year: P.SAMVATSARA, tithi: P.TITHI, karana: [...P.KARANA, ...P.KARANA_FIXED], planet: P.PLANETS };
+  const source = ['js/app.js', 'scripts/build-pages.mjs'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
+  const used = [...source.matchAll(/\btr\('((?:[^'\\]|\\.)+)'/g)].map((m) => m[1]);
+  assert.ok(used.length > 80);
+  const script = { te: /[\u0c00-\u0c7f]/, ta: /[\u0b80-\u0bff]/, kn: /[\u0c80-\u0cff]/, hi: /[\u0900-\u097f]/ };
+  // A letter from one of the other scripts is a slip in the translation.
+  const stray = (code) => new RegExp(Object.entries(script).filter(([k]) => k !== code).map(([, r]) => r.source).join('|').replaceAll('\\u0900-\\u097f', '\\u0900-\\u0963\\u0970-\\u097f'));
+  const holes = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
+  for (const code of Object.keys(script)) {
+    const L = (await import(`../js/lang/${code}.js`)).default, wrong = [];
+    const check = (where, s) => { if (!s || !script[code].test(s) || stray(code).test(s)) wrong.push(`${where}: ${s}`); };
+    for (const k of used) if (!L.words[k]) wrong.push(`no word for "${k}"`);
+    for (const [k, s] of Object.entries(L.words)) { check(k, s); if (holes(k) !== holes(s)) wrong.push(`placeholders differ: ${k}`); }
+    for (const [kind, list] of Object.entries(lists)) assert.equal(L.terms[kind].length, list.length, `${code} ${kind}`);
+    assert.deepEqual(Object.values(L.dates).map((x) => x.length), [12, 12, 7, 7]);
+    assert.deepEqual(Object.keys(L.verses).sort(), Object.keys(VERSES).sort());
+    assert.deepEqual(Object.keys(L.festivals).sort(), Object.keys(CONTENT).sort());
+    for (const [id, c] of Object.entries(L.festivals)) {
+      for (const s of [c.t, c.n, c.tag, ...c.story, ...c.puja, ...c.poem.split('\n')]) check(id, s);
+      if (c.story.length !== CONTENT[id].story.length || c.puja.length !== CONTENT[id].puja.length) wrong.push(`steps or story differ: ${id}`);
+    }
+    assert.deepEqual(wrong, [], code);
+  }
+});

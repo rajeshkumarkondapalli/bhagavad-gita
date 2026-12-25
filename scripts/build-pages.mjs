@@ -1,32 +1,38 @@
-// Writes a plain HTML page for each festival, plus the sitemap and robots.txt,
+// Writes a plain HTML page for each festival in each language, plus the sitemap and robots.txt,
 // so search engines can read what the app otherwise builds in the browser.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONTENT, VERSES } from '../js/content/index.js';
+import { CONTENT } from '../js/content/index.js';
 import { RELIGIONS, yearEvents } from '../js/festivals.js';
 import { draw, paint } from '../js/art.js';
+import { LANGS, DEFAULT_LANG, loadLang } from '../js/lang/index.js';
 
 const SITE = 'https://howdie.si/';
 const YEARS = [2026, 2027, 2028, 2029, 2030];
+const LOOKED_UP = '2027'; // the next year in the table is the one people look up now
 const DELHI = { lat: 28.6139, lon: 77.209, tz: 'Asia/Kolkata' };
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
-const day = (k, o) => new Date(`${k}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
-const long = (k) => `${day(k, { weekday: 'long' })}, ${day(k, { day: 'numeric', month: 'long', year: 'numeric' })}`;
 const short = (s, n) => (s.length <= n ? s : `${s.slice(0, s.lastIndexOf(' ', n - 1)).replace(/[,.;:]$/, '')}…`);
-const url = (id = '') => `${SITE}festivals/${id ? `${id}/` : ''}`;
+const langs = await Promise.all(Object.keys(LANGS).map(loadLang));
+const folder = (lang, id = '') => `${lang === DEFAULT_LANG ? '' : `${lang}/`}festivals/${id ? `${id}/` : ''}`;
+const url = (lang, id) => SITE + folder(lang, id);
+/** The same page in every language, for the head of the page and the sitemap. */
+const alternates = (id, tag) => [...langs.map((l) => [l.code, l.code]), ['x-default', DEFAULT_LANG]].map(([hreflang, code]) => `<${tag} rel="alternate" hreflang="${hreflang}" href="${url(code, id)}"${tag === 'link' ? '' : '/'}>`).join(tag === 'link' ? '\n' : '');
 
-function head({ title, description, canonical, base, colors, ld }) {
+function head({ lang, id, title, description, base, colors, ld }) {
+  const canonical = url(lang, id);
   return `<!DOCTYPE html>
-<html lang="en" style="${paint(colors)}">
+<html lang="${lang}" style="${paint(colors)}">
 <head>
 <meta charset="utf-8">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${canonical}">
+${alternates(id, 'link')}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="howdie.si">
@@ -42,70 +48,86 @@ function head({ title, description, canonical, base, colors, ld }) {
 </head>
 `;
 }
+/** Links to the same page in the other languages. */
+const switcher = (lang, id, base) => `<nav class="crumbs langs" aria-label="${esc(lang.tr('Language'))}">${langs.filter((l) => l !== lang).map((l) => `<a href="${base}${folder(l.code, id)}" lang="${l.code}" hreflang="${l.code}">${LANGS[l.code]}</a>`).join('')}</nav>`;
 const crumbsLd = (list) => ({ '@type': 'BreadcrumbList', itemListElement: list.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) });
 
-export function build() {
-  const files = {}, found = new Map();
-  for (const y of YEARS) for (const e of yearEvents(y, DELHI)) found.set(e.id, [...(found.get(e.id) || []), e]);
+/** The festival pages in one language. */
+function pages(lang, found) {
+  const { code, tr } = lang, files = {};
+  const day = (k, o) => { const [y, m, d] = k.split('-').map(Number); return lang.date({ y, m, d }, o); };
+  const long = (k) => `${day(k, { weekday: 'long' })}, ${day(k, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  const up = code === DEFAULT_LANG ? '' : '../';
+  const home = (base) => base + (code === DEFAULT_LANG ? '' : `?lang=${code}`);
   const all = Object.keys(CONTENT).map((id) => {
     const events = found.get(id) || [];
-    return { id, c: CONTENT[id], events, religion: events[0]?.religion || 'hindu', kind: !events.length ? 'daily' : events[0].minor ? 'monthly' : 'yearly' };
+    return { id, c: lang.content(id), events, religion: events[0]?.religion || 'hindu', kind: !events.length ? 'daily' : events[0].minor ? 'monthly' : 'yearly' };
   });
 
   for (const { id, c, events, religion, kind } of all) {
-    const faith = RELIGIONS[religion].name, worship = ['hindu', 'jain'].includes(religion) ? 'Puja' : 'Worship';
-    const yearly = kind === 'yearly', v = VERSES[c.verse];
-    // The next year in the table is the one people look up now.
-    const next = events.find((e) => e.date.startsWith('2027')) || events.at(-1);
-    const title = yearly ? `${c.t} 2027: Date, ${worship}, Poem and Story` : `${c.t}: ${worship}, Poem and Story`;
-    const lead = yearly ? `${c.t} is on ${day(next.date, { day: 'numeric', month: 'long', year: 'numeric' })} in India. ` : '';
+    const faith = tr(RELIGIONS[religion].name), isPuja = ['hindu', 'jain'].includes(religion), worship = tr(isPuja ? 'Puja' : 'Worship');
+    const yearly = kind === 'yearly', v = lang.verse(c.verse), base = `../../${up}`;
+    const next = events.find((e) => e.date.startsWith(LOOKED_UP)) || events.at(-1);
+    const title = tr(yearly ? '{title} {year}: Date, {worship}, Poem and Story' : '{title}: {worship}, Poem and Story', { title: c.t, year: LOOKED_UP, worship });
+    const lead = yearly ? `${tr('{title} is on {date} in India.', { title: c.t, date: day(next.date, { day: 'numeric', month: 'long', year: 'numeric' }) })} ` : '';
     const description = short(`${lead}${c.tag}. ${c.story[0]}`, 158);
-    const shown = yearly ? events : events.filter((e) => e.date.startsWith('2027'));
-    const note = religion === 'muslim' ? 'Expected dates in India. They depend on the sighting of the moon, and are often a day earlier in the Middle East and the West.'
+    const shown = yearly ? events : events.filter((e) => e.date.startsWith(LOOKED_UP));
+    const note = tr(religion === 'muslim' ? 'Expected dates in India. They depend on the sighting of the moon, and are often a day earlier in the Middle East and the West.'
       : religion === 'jewish' ? 'The festival begins at sunset on the evening before.'
-        : 'Worked out for New Delhi. Communities and places can differ by a day, and the app shows the date for your city.';
-    const dates = shown.length ? `<section class="card"><h2>${yearly ? `When is ${c.t}?` : `${c.t} dates in 2027`}</h2><table class="dates">${shown.map((e) => `<tr><th scope="row">${yearly ? e.date.slice(0, 4) : day(e.date, { month: 'long' })}</th><td><time datetime="${e.date}">${yearly ? `${day(e.date, { weekday: 'long' })}, ${day(e.date, { day: 'numeric', month: 'long' })}` : `${day(e.date, { weekday: 'long' })}, ${day(e.date, { day: 'numeric' })}`}</time>${e.days > 1 ? `, for ${e.days} days` : ''}</td></tr>`).join('')}</table><p class="note">${note}</p></section>` : '';
+        : 'Worked out for New Delhi. Communities and places can differ by a day, and the app shows the date for your city.');
+    const dates = shown.length ? `<section class="card"><h2>${tr(yearly ? 'When is {title}?' : '{title} dates in {year}', { title: c.t, year: LOOKED_UP })}</h2><table class="dates">${shown.map((e) => `<tr><th scope="row">${yearly ? e.date.slice(0, 4) : day(e.date, { month: 'long' })}</th><td><time datetime="${e.date}">${yearly ? `${day(e.date, { weekday: 'long' })}, ${day(e.date, { day: 'numeric', month: 'long' })}` : `${day(e.date, { weekday: 'long' })}, ${day(e.date, { day: 'numeric' })}`}</time>${e.days > 1 ? `, ${tr('for {n} days', { n: e.days })}` : ''}</td></tr>`).join('')}</table><p class="note">${note}</p></section>` : '';
     const related = all.filter((x) => x.id !== id && x.religion === religion && x.kind === kind);
     const at = all.findIndex((x) => x.id === id), near = related.sort((a, b) => Math.abs(all.indexOf(a) - at) - Math.abs(all.indexOf(b) - at)).slice(0, 6);
     const ld = { '@context': 'https://schema.org', '@graph': [
-      { '@type': 'Article', headline: short(title, 108), description, image: `${SITE}og.png`, mainEntityOfPage: url(id), inLanguage: 'en', about: { '@type': 'Thing', name: c.t }, publisher: { '@type': 'Organization', name: 'howdie.si', url: SITE } },
-      crumbsLd([['Panchang', SITE], ['Festivals', url()], [c.t, url(id)]]),
+      { '@type': 'Article', headline: short(title, 108), description, image: `${SITE}og.png`, mainEntityOfPage: url(code, id), inLanguage: code, about: { '@type': 'Thing', name: c.t }, publisher: { '@type': 'Organization', name: 'howdie.si', url: SITE } },
+      crumbsLd([[tr('Panchang'), SITE], [tr('Festivals'), url(code)], [c.t, url(code, id)]]),
     ] };
-    files[`festivals/${id}/index.html`] = `${head({ title, description, canonical: url(id), base: '../../', colors: c.c, ld })}<body class="page">
-<header class="field"><div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Today’s panchang</a><a href="../">All festivals</a></nav>
-<div class="hero">${draw(c.art)}<div><h1>${c.t}</h1><p class="hello">${c.n}</p><p class="tag">${c.tag}</p><p class="when" style="display:inline-block">${faith}${yearly ? `, ${long(next.date)}` : kind === 'monthly' ? ', every lunar month' : ', every week'}</p></div></div></div></header>
+    files[`${folder(code, id)}index.html`] = `${head({ lang: code, id, title, description, base, colors: c.c, ld })}<body class="page">
+<header class="field"><div class="wrap"><nav class="crumbs" aria-label="${tr('Breadcrumb')}"><a href="${home(base)}">${tr('Today’s panchang')}</a><a href="../">${tr('All festivals')}</a></nav>
+${switcher(lang, id, base)}
+<div class="hero">${draw(c.art)}<div><h1>${c.t}</h1><p class="hello">${c.n}</p><p class="tag">${c.tag}</p><p class="when" style="display:inline-block">${faith}${yearly ? `, ${long(next.date)}` : `, ${tr(kind === 'monthly' ? 'every lunar month' : 'every week')}`}</p></div></div></div></header>
 <main class="sheet"><div class="wrap cols"><div class="col">
-<section class="card story"><h2>The story</h2>${c.story.map((s) => `<p>${s}</p>`).join('')}</section>
-<section class="card"><h2>${worship === 'Puja' ? 'Puja at home' : 'How it is observed'}</h2><ol class="steps">${c.puja.map((s) => `<li><span>${s}</span></li>`).join('')}</ol></section>
+<section class="card story"><h2>${tr('The story')}</h2>${c.story.map((s) => `<p>${s}</p>`).join('')}</section>
+<section class="card"><h2>${tr(isPuja ? 'Puja at home' : 'How it is observed')}</h2><ol class="steps">${c.puja.map((s) => `<li><span>${s}</span></li>`).join('')}</ol></section>
 </div><div class="col">
 ${dates}
-<section class="card"><h2>A poem</h2><div class="poem">${c.poem.split('\n').map((s) => `<span>${s}</span>`).join('')}</div>${v ? `<div class="verse"><h3>A traditional verse</h3><p class="orig"${v.rtl ? ' dir="rtl"' : ''}>${v.text}</p>${v.latin ? `<p class="latin">${v.latin}</p>` : ''}${v.meaning ? `<p class="mean">${v.meaning}</p>` : ''}<p class="src">${v.source}</p></div>` : ''}</section>
-<a class="cta" href="../../${yearly ? `#${next.date}` : ''}">${yearly ? 'Good and bad times for that day' : 'Today’s panchang for your city'}</a>
-${near.length ? `<section><h2 class="head">More ${faith} days</h2><div class="links">${near.map((x) => `<a href="../${x.id}/">${x.c.t}</a>`).join('')}</div></section>` : ''}
+<section class="card"><h2>${tr('A poem')}</h2><div class="poem">${c.poem.split('\n').map((s) => `<span>${s}</span>`).join('')}</div>${v ? `<div class="verse"><h3>${tr('A traditional verse')}</h3><p class="orig"${v.rtl ? ' dir="rtl"' : ''}>${v.text}</p>${v.latin ? `<p class="latin">${v.latin}</p>` : ''}${v.meaning ? `<p class="mean">${v.meaning}</p>` : ''}<p class="src">${v.source}</p></div>` : ''}</section>
+<a class="cta" href="${home(base)}${yearly ? `#${next.date}` : ''}">${tr(yearly ? 'Good and bad times for that day' : 'Today’s panchang for your city')}</a>
+${near.length ? `<section><h2 class="head">${tr('More {faith} days', { faith })}</h2><div class="links">${near.map((x) => `<a href="../${x.id}/">${x.c.t}</a>`).join('')}</div></section>` : ''}
 </div></div></main>
 </body>
 </html>
 `;
   }
 
-  const title = 'Festivals of 2027: Hindu, Sikh, Muslim, Christian, Jain and More';
-  const description = 'Dates, puja, poems and stories for the festivals of eight religions, from Diwali and Holi to Eid, Vaisakhi, Vesak, Christmas and Hanukkah.';
-  const row = (x) => { const e = x.events.find((y) => y.date.startsWith('2027')) || x.events.at(-1); return { ...x, date: x.kind === 'yearly' ? e.date : '' }; };
+  const title = tr('Festivals of {year}: Hindu, Sikh, Muslim, Christian, Jain and More', { year: LOOKED_UP });
+  const description = tr('Dates, puja, poems and stories for the festivals of eight religions, from Diwali and Holi to Eid, Vaisakhi, Vesak, Christmas and Hanukkah.');
+  const row = (x) => { const e = x.events.find((y) => y.date.startsWith(LOOKED_UP)) || x.events.at(-1); return { ...x, date: x.kind === 'yearly' ? e.date : '' }; };
   const lists = Object.entries(RELIGIONS).map(([rid, r]) => {
     const rows = all.filter((x) => x.religion === rid).map(row).sort((a, b) => (a.kind !== 'yearly') - (b.kind !== 'yearly') || a.date.localeCompare(b.date));
-    return `<section class="card"><h2>${r.name}</h2><table class="dates">${rows.map((x) => `<tr><th scope="row"><a href="${x.id}/">${x.c.t}</a></th><td>${x.date ? `<time datetime="${x.date}">${day(x.date, { day: 'numeric', month: 'short', year: 'numeric' })}</time>` : x.kind === 'monthly' ? 'Every lunar month' : 'Every week'}</td></tr>`).join('')}</table></section>`;
+    return `<section class="card"><h2>${tr(r.name)}</h2><table class="dates">${rows.map((x) => `<tr><th scope="row"><a href="${x.id}/">${x.c.t}</a></th><td>${x.date ? `<time datetime="${x.date}">${day(x.date, { day: 'numeric', month: 'short', year: 'numeric' })}</time>` : tr(x.kind === 'monthly' ? 'Every lunar month' : 'Every week')}</td></tr>`).join('')}</table></section>`;
   });
-  const ld = { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: title, description, url: url(), inLanguage: 'en' }, crumbsLd([['Panchang', SITE], ['Festivals', url()]])] };
-  files['festivals/index.html'] = `${head({ title, description, canonical: url(), base: '../', colors: CONTENT.diwali.c, ld })}<body class="page">
-<header class="field"><div class="wrap"><nav class="crumbs" aria-label="Breadcrumb"><a href="../">Today’s panchang</a></nav>
-<div class="hero">${draw('diya')}<div><h1>Festivals of 2027</h1><p class="tag">Dates in India, with worship, a poem and a story for each day</p></div></div></div></header>
+  const ld = { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: title, description, url: url(code), inLanguage: code }, crumbsLd([[tr('Panchang'), SITE], [tr('Festivals'), url(code)]])] };
+  const base = `../${up}`;
+  files[`${folder(code)}index.html`] = `${head({ lang: code, title, description, base, colors: CONTENT.diwali.c, ld })}<body class="page">
+<header class="field"><div class="wrap"><nav class="crumbs" aria-label="${tr('Breadcrumb')}"><a href="${home(base)}">${tr('Today’s panchang')}</a></nav>
+${switcher(lang, '', base)}
+<div class="hero">${draw('diya')}<div><h1>${tr('Festivals of {year}', { year: LOOKED_UP })}</h1><p class="tag">${tr('Dates in India, with worship, a poem and a story for each day')}</p></div></div></div></header>
 <main class="sheet"><div class="wrap cols"><div class="col">${lists[0]}</div><div class="col">${lists.slice(1).join('\n')}</div></div></main>
 </body>
 </html>
 `;
+  return files;
+}
+
+export function build() {
+  const files = {}, found = new Map();
+  for (const y of YEARS) for (const e of yearEvents(y, DELHI)) found.set(e.id, [...(found.get(e.id) || []), e]);
+  for (const lang of langs) Object.assign(files, pages(lang, found));
   files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[SITE, url(), ...all.map((x) => url(x.id))].map((u) => `<url><loc>${u}</loc></url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url><loc>${SITE}</loc></url>
+${langs.flatMap((l) => ['', ...Object.keys(CONTENT)].map((id) => `<url><loc>${url(l.code, id)}</loc>${alternates(id, 'xhtml:link')}</url>`)).join('\n')}
 </urlset>
 `;
   files['robots.txt'] = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`;

@@ -12,10 +12,11 @@ export const YOGA = ['Vishkambha', 'Priti', 'Ayushman', 'Saubhagya', 'Shobhana',
 export const RASHI = ['Mesha (Aries)', 'Vrishabha (Taurus)', 'Mithuna (Gemini)', 'Karka (Cancer)', 'Simha (Leo)', 'Kanya (Virgo)', 'Tula (Libra)', 'Vrishchika (Scorpio)', 'Dhanu (Sagittarius)', 'Makara (Capricorn)', 'Kumbha (Aquarius)', 'Meena (Pisces)'];
 export const MASA = ['Chaitra', 'Vaishakha', 'Jyeshtha', 'Ashadha', 'Shravana', 'Bhadrapada', 'Ashwina', 'Kartika', 'Margashirsha', 'Pausha', 'Magha', 'Phalguna'];
 export const VARA = ['Ravivara', 'Somavara', 'Mangalavara', 'Budhavara', 'Guruvara', 'Shukravara', 'Shanivara'];
-const RITU = ['Vasanta (spring)', 'Grishma (summer)', 'Varsha (monsoon)', 'Sharad (autumn)', 'Hemanta (early winter)', 'Shishira (late winter)'];
-const SAMVATSARA = 'Prabhava Vibhava Shukla Pramoda Prajapati Angirasa Shrimukha Bhava Yuva Dhatri Ishvara Bahudhanya Pramathi Vikrama Vrisha Chitrabhanu Svabhanu Tarana Parthiva Vyaya Sarvajit Sarvadhari Virodhi Vikriti Khara Nandana Vijaya Jaya Manmatha Durmukha Hemalamba Vilamba Vikari Sharvari Plava Shubhakrit Shobhakrit Krodhi Vishvavasu Parabhava Plavanga Kilaka Saumya Sadharana Virodhikrit Paridhavi Pramadi Ananda Rakshasa Nala Pingala Kalayukta Siddharthi Raudra Durmati Dundubhi Rudhirodgari Raktakshi Krodhana Akshaya'.split(' ');
-const KARANA = ['Bava', 'Balava', 'Kaulava', 'Taitila', 'Garaja', 'Vanija', 'Vishti (Bhadra)'];
-const PLANETS = ['Sun', 'Venus', 'Mercury', 'Moon', 'Saturn', 'Jupiter', 'Mars'];
+export const RITU = ['Vasanta (spring)', 'Grishma (summer)', 'Varsha (monsoon)', 'Sharad (autumn)', 'Hemanta (early winter)', 'Shishira (late winter)'];
+export const SAMVATSARA = 'Prabhava Vibhava Shukla Pramoda Prajapati Angirasa Shrimukha Bhava Yuva Dhatri Ishvara Bahudhanya Pramathi Vikrama Vrisha Chitrabhanu Svabhanu Tarana Parthiva Vyaya Sarvajit Sarvadhari Virodhi Vikriti Khara Nandana Vijaya Jaya Manmatha Durmukha Hemalamba Vilamba Vikari Sharvari Plava Shubhakrit Shobhakrit Krodhi Vishvavasu Parabhava Plavanga Kilaka Saumya Sadharana Virodhikrit Paridhavi Pramadi Ananda Rakshasa Nala Pingala Kalayukta Siddharthi Raudra Durmati Dundubhi Rudhirodgari Raktakshi Krodhana Akshaya'.split(' ');
+export const KARANA = ['Bava', 'Balava', 'Kaulava', 'Taitila', 'Garaja', 'Vanija', 'Vishti (Bhadra)'];
+export const KARANA_FIXED = ['Kimstughna', 'Shakuni', 'Chatushpada', 'Naga'];
+export const PLANETS = ['Sun', 'Venus', 'Mercury', 'Moon', 'Saturn', 'Jupiter', 'Mars'];
 
 /* ---------- civil time ---------- */
 const formatters = new Map();
@@ -129,8 +130,8 @@ export function tithiName(i) {
   return `${i < 15 ? 'Shukla' : 'Krishna'} ${TITHI[n]}`;
 }
 export function karanaName(i) {
-  if (i === 0) return 'Kimstughna';
-  if (i >= 57) return ['Shakuni', 'Chatushpada', 'Naga'][i - 57];
+  if (i === 0) return KARANA_FIXED[0];
+  if (i >= 57) return KARANA_FIXED[i - 56];
   return KARANA[(i - 1) % 7];
 }
 

@@ -37,8 +37,14 @@
   <div class="sheet-head"><h2 id="places-title">Your place</h2><button class="done" id="places-done">Done</button></div>
   <button class="locate" id="locate"></button>
   <p class="note" id="locate-note" role="status"></p>
-  <label class="search"><span class="sr">Search for a city</span><input id="city-search" type="search" placeholder="Search for a city" autocomplete="off"></label>
+  <label class="search"><span class="sr" id="city-label">Search for a city</span><input id="city-search" type="search" placeholder="Search for a city" autocomplete="off"></label>
   <div id="city-list"></div>
+</dialog>
+<dialog id="langs" aria-labelledby="langs-title">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="langs-title">Language</h2><button class="done" id="langs-done">Done</button></div>
+  <p class="note" id="langs-note" role="status"></p>
+  <div class="list" id="lang-list"></div>
 </dialog>
 <noscript>This page needs JavaScript to work out today’s panchang. You can still read about <a href="festivals/">every festival, with its dates, worship and story</a>.</noscript>
 <script type="module" src="js/app.js"></script>
