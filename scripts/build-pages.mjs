@@ -95,6 +95,7 @@ ${dates}
 <a class="cta" href="${home(base)}${yearly ? `#${next.date}` : ''}">${tr(yearly ? 'Good and bad times for that day' : 'Today’s panchang for your city')}</a>
 ${near.length ? `<section><h2 class="head">${tr('More {faith} days', { faith })}</h2><div class="links">${near.map((x) => `<a href="../${x.id}/">${x.c.t}</a>`).join('')}</div></section>` : ''}
 </div></div></main>
+<script type="module" src="${base}js/visit.js"></script>
 </body>
 </html>
 `;
@@ -114,6 +115,7 @@ ${near.length ? `<section><h2 class="head">${tr('More {faith} days', { faith })}
 ${switcher(lang, '', base)}
 <div class="hero">${draw('diya')}<div><h1>${tr('Festivals of {year}', { year: LOOKED_UP })}</h1><p class="tag">${tr('Dates in India, with worship, a poem and a story for each day')}</p></div></div></div></header>
 <main class="sheet"><div class="wrap cols"><div class="col">${lists[0]}</div><div class="col">${lists.slice(1).join('\n')}</div></div></main>
+<script type="module" src="${base}js/visit.js"></script>
 </body>
 </html>
 `;
