@@ -18,6 +18,12 @@ npm test      # Node 20 or later, nothing to install
 
 To publish it, serve this folder from any static host. Browsers give the visitor’s location only over HTTPS.
 
+## Install it as an app
+
+The site is a web app. On a phone or computer, use “Install app” on the Today page, or “Add to Home Screen” in Safari’s Share menu. It then opens full screen and works offline. This needs HTTPS (or localhost).
+
+A new file must also be listed in `sw.js`, which keeps the offline copy. A test checks this.
+
 ## Where things are
 
 | File | What it does |
@@ -27,6 +33,7 @@ To publish it, serve this folder from any static host. Browsers give the visitor
 | `js/content/` | The worship steps, poems, stories and verses |
 | `js/art.js` | The illustrations |
 | `js/app.js` | The pages |
+| `sw.js`, `manifest.webmanifest` | Offline copy and app details |
 | `data/cities.json` | Cities for the search |
 
 To add a festival, add a rule in `js/festivals.js` and an entry with the same id in `js/content/`.
