@@ -7,6 +7,8 @@ A static website that works out the date and place in the browser, then shows:
 - the Vedic panchang and the good and bad times for that place
 - a calendar of festivals for any month
 
+All of it reads in English, Telugu, Tamil, Kannada and Hindi. The language button is at the top right.
+
 There is no server, build step, API key or tracking. The place comes from the browser’s location if allowed, else from its time zone, or from the city search. It never leaves the browser.
 
 ## Run it
@@ -24,9 +26,17 @@ The site is a web app. On a phone or computer, use “Install app” on the Toda
 
 A new file must also be listed in `sw.js`, which keeps the offline copy. A test checks this.
 
+## Languages
+
+English is the default, and the choice is remembered on the device. A link can set it too: `/?lang=te`.
+
+The English text is the key. `js/lang/te.js`, `ta.js`, `kn.js` and `hi.js` hold the words, panchang terms, dates, city names and verses, and the `-festivals.js` file beside each one holds the worship, poems and stories. A phrase with no translation shows in English, and a test lists what is missing.
+
+After changing any English text, change it in these files too, then run `npm run pages`. To add a language, add its two files, then list them in `js/lang/index.js` and `sw.js`.
+
 ## Search engines
 
-`npm run pages` writes a plain HTML page for each festival into `festivals/`, with `sitemap.xml` and `robots.txt`. Run it after changing `js/content/` or the festival rules. A test fails if the pages are out of date.
+`npm run pages` writes a plain HTML page for each festival into `festivals/`, and into `te/`, `ta/`, `kn/` and `hi/` for the other languages, with `sitemap.xml` and `robots.txt`. Run it after changing `js/content/` or the festival rules. A test fails if the pages are out of date.
 
 The web address and the years shown are at the top of `scripts/build-pages.mjs`. If the site moves to another domain, change `SITE` there and run it again. It also updates `index.html`.
 
@@ -37,6 +47,7 @@ The web address and the years shown are at the top of `scripts/build-pages.mjs`.
 | `js/panchang.js` | Sunrise, tithi, nakshatra, yoga, karana, months, muhurtas, choghadiya and hora |
 | `js/festivals.js` | The rule that places each festival on a date |
 | `js/content/` | The worship steps, poems, stories and verses |
+| `js/lang/` | The translations |
 | `js/art.js` | The illustrations |
 | `js/app.js` | The pages |
 | `sw.js`, `manifest.webmanifest` | Offline copy and app details |

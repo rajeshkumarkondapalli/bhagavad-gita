@@ -5,6 +5,7 @@ const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'css/style.css', 'data/cities.json',
   'js/app.js', 'js/art.js', 'js/festivals.js', 'js/panchang.js', 'js/zones.js', 'js/vendor/astronomy.js',
   'js/content/index.js', 'js/content/hindu.js', 'js/content/daily.js', 'js/content/christian.js', 'js/content/sikh.js', 'js/content/muslim.js', 'js/content/others.js', 'js/content/verses.js',
+  'js/lang/index.js', 'js/lang/te.js', 'js/lang/te-festivals.js', 'js/lang/ta.js', 'js/lang/ta-festivals.js', 'js/lang/kn.js', 'js/lang/kn-festivals.js', 'js/lang/hi.js', 'js/lang/hi-festivals.js',
 ];
 const WAIT = 4000; // ms before a slow connection falls back to the saved copy
 
