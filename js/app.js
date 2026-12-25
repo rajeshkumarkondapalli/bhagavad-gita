@@ -172,6 +172,30 @@ function moonTile(p) {
   return `<div class="tile moon">${moonIcon(p.moonPhase)}<div><span>Tithi</span><b>${p.tithi[0].name}</b><small>${until(p.tithi)}, ${p.paksha}</small></div></div>`;
 }
 
+/* ---------- install ---------- */
+let installPrompt = null; // Chrome, Edge and Samsung Internet hand us their install dialog
+let installHelp = false;
+const embedded = self !== top;
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function installSteps() {
+  if (isApple) return ['Open this page in Safari and tap the Share button.', 'Choose “Add to Home Screen”.', 'Tap Add.'];
+  if (/Android/.test(navigator.userAgent)) return ['Open the browser menu.', 'Choose “Install app” or “Add to Home screen”.'];
+  return ['In Chrome or Edge, use the install icon in the address bar.', 'In Safari on a Mac, choose File, then “Add to Dock”.'];
+}
+function installCard() {
+  if (embedded || installed()) return '';
+  return `<section class="card install"><img src="icon-192.png" alt=""><div><h3>Get the app</h3><p>Opens from your home screen, even without internet.</p></div>${installHelp ? `<ol>${installSteps().map((x) => `<li>${x}</li>`).join('')}</ol>` : '<button id="install">Install app</button>'}</section>`;
+}
+async function install() {
+  if (!installPrompt) { installHelp = true; return render(); }
+  const prompt = installPrompt;
+  installPrompt = null; // each prompt can be shown only once
+  await prompt.prompt();
+}
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
+addEventListener('appinstalled', () => { document.querySelector('.install')?.remove(); });
+
 /* ---------- views ---------- */
 function header() {
   const start = addDays(state.date, -3), today = key(now());
@@ -197,6 +221,7 @@ function todayView() {
   <div class="sheet"><div class="wrap cols"><div class="col">
     <div class="seg" role="tablist" aria-label="${c.t}">${[['puja', worshipWord(ev.religion)], ['poem', 'Poem'], ['story', 'Story']].map(([k, n]) => `<button role="tab" id="sec-${k}" data-section="${k}" aria-selected="${state.section === k}">${n}</button>`).join('')}</div>
     <div class="card" role="tabpanel" aria-labelledby="sec-${state.section}">${section(ev, c)}</div>
+    ${installCard()}
   </div><div class="col">
     ${isToday ? `<section id="now">${nowCard()}</section>` : ''}
     <section><h2 class="head">Panchang<small>${esc(state.place.name)}, sunrise ${T(p.sunrise)}, sunset ${T(p.sunset)}</small></h2><div class="grid">${moonTile(p)}
@@ -267,6 +292,7 @@ function render() {
   $('tabbar').innerHTML = [['today', 'Today'], ['muhurat', 'Muhurat'], ['calendar', 'Calendar']].map(([v, n]) => `<button id="tab-${v}" data-view="${v}"${state.view === v ? ' aria-current="page"' : ''}>${ICONS[v]}${n}</button>`).join('');
   document.querySelector('.faiths [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (focus) $(focus)?.focus({ preventScroll: true });
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--a').trim();
   shown = key(now());
 }
 function go(view) {
@@ -296,6 +322,7 @@ document.addEventListener('click', (e) => {
     return go('today');
   }
   if (b.id === 'place-btn') return openPlaces();
+  if (b.id === 'install') return install();
   if (d.day) pick(fromKey(d.day));
   else if (b.id === 'go-today') pick(now());
   else if (b.id === 'prev-day') pick(addDays(state.date, -1));
@@ -356,6 +383,7 @@ $('locate').onclick = async () => {
 };
 
 /* ---------- start ---------- */
+if ('serviceWorker' in navigator && !embedded) navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Offline copy unavailable', err));
 readHash();
 render();
 if (!store.get('place')) locate().then(setPlace).catch(() => { /* keep the time zone guess */ });

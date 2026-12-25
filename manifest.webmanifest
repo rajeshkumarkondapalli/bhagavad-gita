@@ -1,12 +1,17 @@
 {
+  "id": "./",
   "name": "Today’s festivals and panchang",
   "short_name": "Panchang",
+  "description": "Today’s festivals across eight religions, with worship, a poem and a story, and Vedic good and bad times for your place.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f2f2f7",
   "theme_color": "#b3134d",
+  "categories": ["lifestyle"],
   "icons": [
-    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
