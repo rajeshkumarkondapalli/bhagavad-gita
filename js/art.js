@@ -72,3 +72,13 @@ export function moonIcon(angle) {
   const limb = waxing ? 1 : 0, inner = (k > 0) === waxing ? 0 : 1;
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#2b2f4a"/><path d="M50 4A46 46 0 0 ${limb} 50 96A${rx.toFixed(1)} 46 0 0 ${inner} 50 4Z" fill="#fff1c9"/></svg>`;
 }
+
+/** Darken a colour until white text on it has a contrast of at least 4.6. */
+function deepen(hex) {
+  let c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const lum = () => c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  while (1.05 / (lum() + 0.05) < 4.6) c = c.map((v) => v * 0.96);
+  return `rgb(${c.map(Math.round).join(' ')})`;
+}
+/** The two hero colours as CSS variables. */
+export const paint = ([a, b]) => `--a:${deepen(a)};--b:${deepen(b)}`;

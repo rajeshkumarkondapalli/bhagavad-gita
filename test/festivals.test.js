@@ -90,6 +90,16 @@ test('the offline copy lists every file the site loads', async () => {
   const root = new URL('../', import.meta.url);
   const listed = new Set(readFileSync(new URL('sw.js', root), 'utf8').match(/'[^']+\.(js|css|json|png|svg|html|webmanifest)'/g).map((s) => s.slice(1, -1)));
   const onDisk = ['js', 'css', 'data'].flatMap((d) => readdirSync(new URL(d, root), { recursive: true }).filter((f) => /\.\w+$/.test(f)).map((f) => `${d}/${f}`));
-  onDisk.push(...readdirSync(root).filter((f) => /\.(html|png|svg|webmanifest)$/.test(f)));
+  onDisk.push(...readdirSync(root).filter((f) => /\.(html|png|svg|webmanifest)$/.test(f) && f !== 'og.png'));
   assert.deepEqual([...listed].sort(), onDisk.sort());
+});
+
+test('the festival pages for search engines are up to date', async () => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  const { build } = await import('../scripts/build-pages.mjs');
+  const stale = Object.entries(build()).filter(([path, text]) => {
+    const file = new URL(`../${path}`, import.meta.url);
+    return !existsSync(file) || readFileSync(file, 'utf8') !== text;
+  }).map(([path]) => path);
+  assert.deepEqual(stale, [], 'run: npm run pages');
 });

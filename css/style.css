@@ -117,6 +117,20 @@ h1, h2, h3 { font-family: var(--round); line-height: 1.12; text-wrap: balance; }
 .install button { grid-column: 1 / -1; min-height: 48px; margin-top: 10px; border-radius: 16px; color: #fff; font-weight: 700; background: linear-gradient(120deg, var(--a), var(--b)); }
 .install ol { grid-column: 1 / -1; margin: 10px 0 0; padding-left: 22px; }
 
+/* festival pages, made by scripts/build-pages.mjs */
+.crumbs { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 15px; padding-block: 8px 0; }
+.crumbs a { color: #fff; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+.hero h1 { font-size: clamp(30px, 8.4vw, 54px); font-weight: 800; margin-top: 12px; }
+.page .card h2 { font-size: 22px; margin-bottom: 14px; }
+.dates { width: 100%; border-collapse: collapse; }
+.dates td, .dates th { padding: 9px 0; border-top: 1px solid var(--line); text-align: left; }
+.dates tr:first-child > * { border-top: 0; }
+.dates td { text-align: right; }
+.page .note { padding: 10px 0 0; }
+.cta { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 20px; border-radius: 16px; background: linear-gradient(120deg, var(--a), var(--b)); color: #fff; font-weight: 700; text-decoration: none; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--fill); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+
 /* now */
 .now { border-radius: 22px; padding: 18px; color: #fff; display: grid; gap: 4px; text-align: left; width: 100%; }
 .now.good { background: linear-gradient(150deg, #16803a, #0b6b5e); }
@@ -221,3 +235,5 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 }
 @media (max-width: 380px) { .faiths button { padding: 0 12px; font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }
+.dates a { color: var(--tint); display: inline-flex; min-height: 32px; align-items: center; }
+.dates time { white-space: nowrap; }

@@ -2,5 +2,5 @@
   "name": "bhagavad-gita-daily",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test", "start": "python3 -m http.server 8080" }
+  "scripts": { "test": "node --test", "pages": "node scripts/build-pages.mjs", "start": "python3 -m http.server 8080" }
 }
