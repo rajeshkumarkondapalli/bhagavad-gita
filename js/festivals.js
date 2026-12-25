@@ -300,7 +300,8 @@ export function dayEvents(date, place) {
   for (const e of hits) groups.set(e.religion, [...(groups.get(e.religion) || []), e]);
   const daily = { id: WEEKDAY_IDS[weekday(date)], religion: 'hindu', date: k, days: 1, day: 1, time: 'morning', daily: true };
   groups.set('hindu', [...(groups.get('hindu') || []), daily]);
-  const rank = (r) => { const e = groups.get(r)[0]; return e.daily ? 3 : e.minor ? 2 : e.id === 'tulsi-pujan' ? 1 : 0; }; // that day is a recent observance
+  // Hindu comes first, so it is the tab that opens by default.
+  const rank = (r) => (r === 'hindu' ? 0 : 1);
   return [...groups.keys()].sort((a, b) => rank(a) - rank(b)).map((religion) => ({ religion, events: groups.get(religion) }));
 }
 /** Next observances after a date. */
