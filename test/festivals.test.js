@@ -44,9 +44,9 @@ test('other religions 2026', () => check(2026, {
 }));
 test('Muslim dates follow Umm al-Qura outside South Asia', () => check(2026, { ramadan: '02-18', 'eid-al-fitr': '03-20', 'eid-al-adha': '05-27' }, newYork));
 
-test('25 December 2026 has a tab for each religion', () => {
+test('25 December 2026 has a tab for each religion, Hindu first', () => {
   assert.deepEqual(dayEvents({ y: 2026, m: 12, d: 25 }, delhi).map((g) => [g.religion, g.events[0].id]),
-    [['christian', 'christmas'], ['sikh', 'shaheedi'], ['hindu', 'tulsi-pujan']]);
+    [['hindu', 'tulsi-pujan'], ['christian', 'christmas'], ['sikh', 'shaheedi']]);
 });
 
 test('panchang for New Delhi, 25 December 2026, matches published values', () => {
