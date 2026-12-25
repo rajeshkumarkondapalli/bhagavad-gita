@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today’s festivals and panchang</title>
+<meta name="claude:search" content="A daily almanac page. It works out the date and place, shows the festivals of eight religions in tabs with worship steps, a poem and a story, and gives Vedic good and bad times, tithi, nakshatra, choghadiya and a festival calendar. Colourful, in the style of an iPhone app. Also known as a panchang, panchangam or Hindu calendar.">
+<meta name="description" content="Open to see today’s festivals across eight religions, with worship, a poem and a story, and Vedic good and bad times for your place.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#b3134d">
+<meta name="apple-mobile-web-app-title" content="Panchang">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header id="top"></header>
+<main id="view" tabindex="-1"><p class="boot">Finding today’s sky…</p></main>
+<nav id="tabbar" aria-label="Sections"></nav>
+<dialog id="places" aria-labelledby="places-title">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="places-title">Your place</h2><button class="done" id="places-done">Done</button></div>
+  <button class="locate" id="locate"></button>
+  <p class="note" id="locate-note" role="status"></p>
+  <label class="search"><span class="sr">Search for a city</span><input id="city-search" type="search" placeholder="Search for a city" autocomplete="off"></label>
+  <div id="city-list"></div>
+</dialog>
+<noscript>This page needs JavaScript to work out today’s panchang.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
