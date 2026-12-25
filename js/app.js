@@ -1,7 +1,7 @@
 import { panchang, civil, key, fromKey, addDays, weekday, CHOGHADIYA_USE } from './panchang.js';
 import { RELIGIONS, dayEvents, yearEvents, upcoming, windowOf } from './festivals.js';
 import { CONTENT, VERSES } from './content/index.js';
-import { draw, moonIcon } from './art.js';
+import { draw, moonIcon, paint } from './art.js';
 import { ZONES } from './zones.js';
 
 const $ = (id) => document.getElementById(id);
@@ -92,14 +92,6 @@ function daysAway(k) {
   const n = Math.round((Date.parse(k) - Date.parse(key(now()))) / 86400000);
   return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n > 0 ? `In ${n} days` : '';
 }
-/** Darken a colour until white text on it has a contrast of at least 4.6. */
-function deepen(hex) {
-  let c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const lum = () => c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-  while (1.05 / (lum() + 0.05) < 4.6) c = c.map((v) => v * 0.96);
-  return `rgb(${c.map(Math.round).join(' ')})`;
-}
-const paint = ([a, b]) => `--a:${deepen(a)};--b:${deepen(b)}`;
 
 /* ---------- good and bad right now ---------- */
 const inside = (x, t) => x.start <= t && t < x.end;
@@ -201,7 +193,7 @@ function header() {
   const start = addDays(state.date, -3), today = key(now());
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const big = new Set([...new Set(days.map((d) => d.y))].flatMap((y) => yearEvents(y, state.place)).filter((e) => !e.minor).map((e) => e.date));
-  $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar"><div><h1>${D(state.date, { weekday: 'long' })}</h1><p class="sub">${D(state.date, { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+  $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar"><div><h1><span class="sr">Festivals and panchang for </span>${D(state.date, { weekday: 'long' })}</h1><p class="sub">${D(state.date, { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
     ${key(state.date) === today ? '' : '<button class="pill" id="go-today">Today</button>'}
     <button class="pill" id="place-btn" aria-label="Change place, now ${esc(state.place.name)}">${ICONS.pin}<span>${esc(state.place.name)}</span></button></div>
     <div class="week"><button class="step" id="prev-day" aria-label="Previous day">${ICONS.left}</button>${days.map((d) => { const k = key(d); return `<button data-day="${k}" class="${k === key(state.date) ? 'on' : ''} ${k === today ? 'cur' : ''} ${big.has(k) ? 'has' : ''}" aria-label="${D(d, { weekday: 'long', day: 'numeric', month: 'long' })}${big.has(k) ? ', festival' : ''}"${k === key(state.date) ? ' aria-current="date"' : ''}>${D(d, { weekday: 'short' })}<b>${d.d}</b><i></i></button>`; }).join('')}<button class="step" id="next-day" aria-label="Next day">${ICONS.right}</button></div></div></div>`;
@@ -276,7 +268,7 @@ function calendarView() {
     <div class="chips" role="group" aria-label="Show one religion"><button id="f-all" data-filter="" aria-pressed="${!state.filter}">All</button>${Object.entries(RELIGIONS).map(([id, r]) => `<button id="f-${id}" data-filter="${id}" aria-pressed="${state.filter === id}" style="--faith:${r.color}"><i class="dot"></i>${r.name}</button>`).join('')}</div>
   </div><div class="col"><section><h2 class="head">${D(m, { month: 'long' })}</h2>${list.length ? `<div class="list">${list.map(eventRow).join('')}</div>` : '<p class="card">No festivals this month for this religion.</p>'}</section>${about()}</div></div></div>`;
 }
-const about = () => `<div class="about"><p>Times are worked out from the positions of the Sun and Moon for ${esc(state.place.name)}, with the Lahiri ayanamsa. Temples and communities may follow another rule, so a festival can fall a day either side.</p><p>Muslim dates follow the Umm al-Qura calendar, one day later in South Asia, and depend on the sighting of the moon. Jewish and Muslim days begin at sunset the evening before.</p><p>The poems were written for this site. Stories are short retellings of tradition.</p><p>City data: city-timezones, from SimpleMaps. Astronomy: Astronomy Engine by Don Cross.</p></div>`;
+const about = () => `<div class="about"><p>Times are worked out from the positions of the Sun and Moon for ${esc(state.place.name)}, with the Lahiri ayanamsa. Temples and communities may follow another rule, so a festival can fall a day either side.</p><p>Muslim dates follow the Umm al-Qura calendar, one day later in South Asia, and depend on the sighting of the moon. Jewish and Muslim days begin at sunset the evening before.</p><p>The poems were written for this site. Stories are short retellings of tradition.</p>${embedded ? '' : '<p><a href="festivals/">All festivals, with dates and stories</a></p>'}<p>City data: city-timezones, from SimpleMaps. Astronomy: Astronomy Engine by Don Cross.</p></div>`;
 
 /* ---------- render ---------- */
 let shown = '';
