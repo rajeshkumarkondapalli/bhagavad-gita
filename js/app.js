@@ -208,7 +208,10 @@ function todayView() {
   const faiths = groups.length > 1 ? `<div class="faiths" role="tablist" aria-label="Religions with a festival on this day">${groups.map((g) => `<button role="tab" id="faith-${g.religion}" data-faith-tab="${g.religion}" aria-selected="${g === group}" style="--faith:${RELIGIONS[g.religion].color}">${RELIGIONS[g.religion].name}</button>`).join('')}</div>` : '';
   const kind = ev.daily ? 'Observed every week' : ev.days > 1 ? `Day ${ev.day} of ${ev.days}` : ev.minor ? 'Observed every lunar month' : '';
   const next = upcoming(state.date, state.place, 5);
-  return `<div class="field"><div class="wrap">${isToday ? `<button class="status" id="status" data-view="muhurat">${statusLine()}</button>` : ''}${faiths}<div class="hero">${draw(c.art)}<div><h2>${c.t}</h2><p class="hello">${c.n}</p><p class="tag">${c.tag}</p>${kind ? `<p class="when" style="display:inline-block">${kind}</p>` : ''}
+  // Every festival of the day, from all religions, leads the page.
+  const fests = groups.flatMap((g) => g.events.map((e, i) => ({ e, i }))).filter((x) => !x.e.daily).sort((a, b) => a.e.minor - b.e.minor);
+  const top = fests.length > 1 || (fests.length && groups.length > 1) ? `<div class="fests" role="group" aria-label="Festivals on this day">${fests.map(({ e, i }) => `<button id="fest-${e.id}" data-fest="${e.religion}" data-index="${i}" aria-pressed="${e === ev}">${draw(CONTENT[e.id].art)}<b>${CONTENT[e.id].t}</b><small>${RELIGIONS[e.religion].name}</small></button>`).join('')}</div>` : '';
+  return `<div class="field"><div class="wrap">${top}${isToday ? `<button class="status" id="status" data-view="muhurat">${statusLine()}</button>` : ''}${faiths}<div class="hero">${draw(c.art)}<div><h2>${c.t}</h2><p class="hello">${c.n}</p><p class="tag">${c.tag}</p>${kind ? `<p class="when" style="display:inline-block">${kind}</p>` : ''}
     ${group.events.length > 1 ? `<div class="also" role="group" aria-label="Also on this day">${group.events.map((e, i) => `<button id="ev-${i}" data-event="${i}" aria-pressed="${e === ev}">${CONTENT[e.id].t}</button>`).join('')}</div>` : ''}</div></div></div></div>
   <div class="sheet"><div class="wrap cols"><div class="col">
     <div class="seg" role="tablist" aria-label="${c.t}">${[['puja', worshipWord(ev.religion)], ['poem', 'Poem'], ['story', 'Story']].map(([k, n]) => `<button role="tab" id="sec-${k}" data-section="${k}" aria-selected="${state.section === k}">${n}</button>`).join('')}</div>
@@ -282,7 +285,10 @@ function render() {
   header();
   $('top').firstChild.style.paddingBottom = state.view === 'today' ? '' : '38px';
   $('tabbar').innerHTML = [['today', 'Today'], ['muhurat', 'Muhurat'], ['calendar', 'Calendar']].map(([v, n]) => `<button id="tab-${v}" data-view="${v}"${state.view === v ? ' aria-current="page"' : ''}>${ICONS[v]}${n}</button>`).join('');
-  document.querySelector('.faiths [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  for (const x of document.querySelectorAll('.fests [aria-pressed="true"], .faiths [aria-selected="true"]')) {
+    const row = x.parentElement; // keep the chosen one in sight
+    row.scrollLeft = x.offsetLeft - row.offsetLeft - (row.clientWidth - x.clientWidth) / 2;
+  }
   if (focus) $(focus)?.focus({ preventScroll: true });
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--a').trim();
   shown = key(now());
@@ -319,6 +325,7 @@ document.addEventListener('click', (e) => {
   else if (b.id === 'go-today') pick(now());
   else if (b.id === 'prev-day') pick(addDays(state.date, -1));
   else if (b.id === 'next-day') pick(addDays(state.date, 1));
+  else if (d.fest) { state.religion = d.fest; state.event = +d.index; }
   else if (d.faithTab) { state.religion = d.faithTab; state.event = 0; }
   else if (d.event) state.event = +d.event;
   else if (d.section) state.section = d.section;
