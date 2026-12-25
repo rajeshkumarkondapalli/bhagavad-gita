@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { POST } from '../api/visit.js';
+
+const place = { 'x-vercel-ip-city': 'S%C3%A3o%20Paulo', 'x-vercel-ip-country': 'BR', 'x-vercel-ip-country-region': 'SP', 'x-vercel-ip-latitude': '-23.5', 'x-vercel-ip-longitude': '-46.6' };
+const visit = (url, headers = {}) => POST(new Request('https://howdie.si/api/visit', { method: 'POST', body: url, headers: { host: 'howdie.si', origin: 'https://howdie.si', ...headers } }));
+
+// Stands in for Neon's HTTP endpoint and notes each query.
+function database(t, { table = true, down = false } = {}) {
+  const queries = [];
+  process.env.DATABASE_URL = 'postgresql://user:secret@ep-test.neon.tech/db';
+  t.after(() => { delete process.env.DATABASE_URL; delete process.env.VERCEL_ENV; });
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(globalThis, 'fetch', async (_, { body }) => {
+    const { query, params } = JSON.parse(body);
+    queries.push({ query, params });
+    if (down) return Response.json({ message: 'unavailable', code: '57P03' }, { status: 400 });
+    if (query.startsWith('CREATE')) table = true;
+    else if (!table) return Response.json({ message: 'no such table', code: '42P01' }, { status: 400 });
+    return Response.json({ fields: [], rows: [], rowCount: 1, command: 'INSERT', rowAsArray: false });
+  });
+  return queries;
+}
+
+test('a visit is saved with its address and place', async (t) => {
+  const queries = database(t);
+  assert.equal((await visit('https://howdie.si/te/festivals/diwali/?a=1#x', place)).status, 204);
+  assert.equal(queries.length, 1);
+  assert.deepEqual(queries[0].params, ['https://howdie.si/te/festivals/diwali/?a=1#x', 'São Paulo', 'SP', 'BR', '-23.5', '-46.6']);
+});
+
+test('the first visit creates the table, and an unknown place is left empty', async (t) => {
+  const queries = database(t, { table: false });
+  assert.equal((await visit('https://howdie.si/')).status, 204);
+  assert.deepEqual(queries.map((q) => q.query.split(' ')[0]), ['INSERT', 'CREATE', 'INSERT']);
+  assert.deepEqual(queries[2].params, ['https://howdie.si/', null, null, null, null, null]);
+});
+
+test('requests from elsewhere and previews are not saved', async (t) => {
+  const queries = database(t);
+  assert.equal((await visit('https://howdie.si/', { origin: 'https://other.example' })).status, 403);
+  assert.equal((await visit('https://other.example/')).status, 400);
+  assert.equal((await visit('nonsense')).status, 400);
+  assert.equal((await visit(`https://howdie.si/${'a'.repeat(2000)}`)).status, 400);
+  process.env.VERCEL_ENV = 'preview';
+  assert.equal((await visit('https://howdie.si/')).status, 204);
+  assert.equal(queries.length, 0);
+});
+
+test('a database problem is reported in the status', async (t) => {
+  database(t, { down: true });
+  assert.equal((await visit('https://howdie.si/')).status, 500);
+  delete process.env.DATABASE_URL;
+  assert.equal((await visit('https://howdie.si/')).status, 503);
+});

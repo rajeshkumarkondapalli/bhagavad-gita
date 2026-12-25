@@ -9,16 +9,32 @@ A static website that works out the date and place in the browser, then shows:
 
 All of it reads in English, Telugu, Tamil, Kannada and Hindi. The language button is at the top right.
 
-There is no server, build step, API key or tracking. The place comes from the browser’s location if allowed, else from its time zone, or from the city search. It never leaves the browser.
+The pages need no build step or API key. The place used for the timings comes from the browser’s location if allowed, else from its time zone, or from the city search. It never leaves the browser. Each page visit is recorded separately, as described under “Visit history”.
 
 ## Run it
 
 ```
 npm start     # then open http://localhost:8080
-npm test      # Node 20 or later, nothing to install
+npm install   # once, for the tests
+npm test      # Node 20 or later
 ```
 
-To publish it, serve this folder from any static host. Browsers give the visitor’s location only over HTTPS.
+The site is published on Vercel. Any static host can serve the pages, but visits are only recorded on Vercel. Browsers give the visitor’s location only over HTTPS.
+
+## Visit history
+
+Each time a page opens, `js/visit.js` calls `api/visit.js`, a Vercel function that adds a row to the `howdie_visits` table in Neon. It makes the table on the first visit.
+
+| Column | What it holds |
+| --- | --- |
+| `visited_at` | Date and time, with time zone |
+| `url` | The full page address |
+| `city`, `region`, `country` | Approximate place, worked out by Vercel from the network address. Country and region are ISO codes, such as `IN` and `TG` |
+| `latitude`, `longitude` | Approximate position of that place |
+
+The network address, the browser’s own location and any visitor id are not kept. Nothing on the site shows or returns this data. Visits made offline and visits to preview deployments are not recorded.
+
+The function needs `DATABASE_URL`, which Vercel sets when the Neon database is connected to the project. Without it the site still works, and the function logs an error.
 
 ## Install it as an app
 
@@ -50,6 +66,7 @@ The web address and the years shown are at the top of `scripts/build-pages.mjs`.
 | `js/lang/` | The translations |
 | `js/art.js` | The illustrations |
 | `js/app.js` | The pages |
+| `js/visit.js`, `api/visit.js` | The visit history |
 | `sw.js`, `manifest.webmanifest` | Offline copy and app details |
 | `data/cities.json` | Cities for the search |
 

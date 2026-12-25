@@ -2,5 +2,12 @@
   "name": "bhagavad-gita-daily",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test", "pages": "node scripts/build-pages.mjs", "start": "python3 -m http.server 8080" }
+  "scripts": {
+    "test": "node --test",
+    "pages": "node scripts/build-pages.mjs",
+    "start": "python3 -m http.server 8080"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  }
 }
