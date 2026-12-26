@@ -170,7 +170,6 @@ export default {
   'Party deleted': 'விருந்து நீக்கப்பட்டது',
   'New invitation': 'புதிய அழைப்பிதழ்',
   'Edit invitation': 'அழைப்பிதழைத் திருத்து',
-  'Plan it, share it, celebrate it': 'திட்டமிடுங்கள், பகிருங்கள், கொண்டாடுங்கள்',
   'Signed in as {email}': '{email} ஆக உள்நுழைந்துள்ளீர்கள்',
   'Google sign-in is not set up yet.': 'Google உள்நுழைவு இன்னும் தயாராகவில்லை.',
   'Sign-in did not work. Please try again.': 'உள்நுழைய முடியவில்லை. மீண்டும் முயலுங்கள்.',
