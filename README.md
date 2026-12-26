@@ -1,4 +1,4 @@
-# Howdy, Send Invite and Celebrate..!
+# Utsav Day, Send Invite and Celebrate..!
 
 A static website that works out the date and place in the browser, then shows:
 

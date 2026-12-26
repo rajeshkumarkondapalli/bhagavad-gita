@@ -2,7 +2,7 @@
 // so they are not part of the app's language files. Each language has the same parts in the same order.
 export const PARTY_TEXT = {
   en: {
-    title: 'Free Online Party Invitations with RSVP | howdie.si',
+    title: 'Free Online Party Invitations with RSVP | Utsav Day',
     description: 'Make a free party invitation, send each guest a private link and see who is coming. RSVPs, updates, maps and photo albums, in English and four Indian languages.',
     name: 'Party invitations',
     h1: 'Free online party invitations',
@@ -40,7 +40,7 @@ export const PARTY_TEXT = {
     ],
   },
   te: {
-    title: 'ఉచిత ఆన్‌లైన్ పార్టీ ఆహ్వానాలు, RSVP తో | howdie.si',
+    title: 'ఉచిత ఆన్‌లైన్ పార్టీ ఆహ్వానాలు, RSVP తో | Utsav Day',
     description: 'ఉచితంగా పార్టీ ఆహ్వానం తయారు చేసి, ప్రతి అతిథికీ సొంత లింక్ పంపండి, ఎవరు వస్తున్నారో చూడండి. జవాబులు, తాజా సమాచారం, దారి, ఫోటో ఆల్బమ్‌లు తెలుగులో.',
     name: 'పార్టీ ఆహ్వానాలు',
     h1: 'ఉచిత ఆన్‌లైన్ పార్టీ ఆహ్వానాలు',
@@ -78,7 +78,7 @@ export const PARTY_TEXT = {
     ],
   },
   ta: {
-    title: 'இலவச ஆன்லைன் விருந்து அழைப்பிதழ், RSVP உடன் | howdie.si',
+    title: 'இலவச ஆன்லைன் விருந்து அழைப்பிதழ், RSVP உடன் | Utsav Day',
     description: 'இலவசமாக அழைப்பிதழ் உருவாக்கி, ஒவ்வொரு விருந்தினருக்கும் தனி இணைப்பு அனுப்பி, யார் வருகிறார்கள் என்று பாருங்கள். பதில்கள், தகவல்கள், வழி, ஆல்பங்கள் தமிழில்.',
     name: 'விருந்து அழைப்பிதழ்கள்',
     h1: 'இலவச ஆன்லைன் விருந்து அழைப்பிதழ்கள்',
@@ -116,7 +116,7 @@ export const PARTY_TEXT = {
     ],
   },
   kn: {
-    title: 'ಉಚಿತ ಆನ್‌ಲೈನ್ ಪಾರ್ಟಿ ಆಹ್ವಾನ, RSVP ಸಹಿತ | howdie.si',
+    title: 'ಉಚಿತ ಆನ್‌ಲೈನ್ ಪಾರ್ಟಿ ಆಹ್ವಾನ, RSVP ಸಹಿತ | Utsav Day',
     description: 'ಉಚಿತವಾಗಿ ಆಹ್ವಾನ ತಯಾರಿಸಿ, ಪ್ರತಿ ಅತಿಥಿಗೂ ಸ್ವಂತ ಲಿಂಕ್ ಕಳುಹಿಸಿ, ಯಾರು ಬರುತ್ತಿದ್ದಾರೆ ಎಂದು ನೋಡಿ. ಉತ್ತರಗಳು, ಮಾಹಿತಿ, ದಾರಿ ಮತ್ತು ಫೋಟೋ ಆಲ್ಬಮ್‌ಗಳು ಕನ್ನಡದಲ್ಲಿ.',
     name: 'ಪಾರ್ಟಿ ಆಹ್ವಾನಗಳು',
     h1: 'ಉಚಿತ ಆನ್‌ಲೈನ್ ಪಾರ್ಟಿ ಆಹ್ವಾನಗಳು',
@@ -154,7 +154,7 @@ export const PARTY_TEXT = {
     ],
   },
   hi: {
-    title: 'मुफ़्त ऑनलाइन पार्टी निमंत्रण, RSVP के साथ | howdie.si',
+    title: 'मुफ़्त ऑनलाइन पार्टी निमंत्रण, RSVP के साथ | Utsav Day',
     description: 'मुफ़्त में पार्टी का निमंत्रण बनाएँ, हर मेहमान को निजी लिंक भेजें और देखें कि कौन आ रहा है। जवाब, ताज़ा जानकारी, रास्ता और फ़ोटो एल्बम, हिन्दी में।',
     name: 'पार्टी निमंत्रण',
     h1: 'मुफ़्त ऑनलाइन पार्टी निमंत्रण',

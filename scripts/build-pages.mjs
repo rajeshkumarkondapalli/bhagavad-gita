@@ -39,7 +39,7 @@ function head({ lang, id, title, description, base, colors, ld, type = 'article'
 ${alternates(id, 'link')}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta property="og:type" content="${type}">
-<meta property="og:site_name" content="howdie.si">
+<meta property="og:site_name" content="Utsav Day">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${canonical}">
@@ -64,7 +64,7 @@ function partyPage(lang) {
   const { code, tr } = lang, t = PARTY_TEXT[code], base = code === DEFAULT_LANG ? '../' : '../../', home = base + (code === DEFAULT_LANG ? '' : `?lang=${code}`);
   const create = `<a class="cta" href="${home}#/new">${tr('Create an invitation')}</a>`;
   const ld = { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'WebApplication', name: t.name, description: t.description, url: url(code, PARTY), inLanguage: code, applicationCategory: 'LifestyleApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', image: `${SITE}og-home.png`, featureList: t.list.map(([name]) => name), offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' }, publisher: { '@type': 'Organization', name: 'howdie.si', url: SITE } },
+    { '@type': 'WebApplication', name: t.name, description: t.description, url: url(code, PARTY), inLanguage: code, applicationCategory: 'LifestyleApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', image: `${SITE}og-home.png`, featureList: t.list.map(([name]) => name), offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' }, publisher: { '@type': 'Organization', name: 'Utsav Day', url: SITE } },
     { '@type': 'FAQPage', inLanguage: code, mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     crumbsLd([[tr('Home'), SITE], [t.name, url(code, PARTY)]]),
   ] };
@@ -114,7 +114,7 @@ function pages(lang, found) {
     const related = all.filter((x) => x.id !== id && x.religion === religion && x.kind === kind);
     const at = all.findIndex((x) => x.id === id), near = related.sort((a, b) => Math.abs(all.indexOf(a) - at) - Math.abs(all.indexOf(b) - at)).slice(0, 6);
     const ld = { '@context': 'https://schema.org', '@graph': [
-      { '@type': 'Article', headline: short(title, 108), description, image: `${SITE}og.png`, mainEntityOfPage: url(code, id), inLanguage: code, about: { '@type': 'Thing', name: c.t }, publisher: { '@type': 'Organization', name: 'howdie.si', url: SITE } },
+      { '@type': 'Article', headline: short(title, 108), description, image: `${SITE}og.png`, mainEntityOfPage: url(code, id), inLanguage: code, about: { '@type': 'Thing', name: c.t }, publisher: { '@type': 'Organization', name: 'Utsav Day', url: SITE } },
       crumbsLd([[tr('Panchang'), SITE], [tr('Festivals'), url(code)], [c.t, url(code, id)]]),
     ] };
     files[`${folder(code, id)}index.html`] = `${head({ lang: code, id, title, description, base, colors: c.c, ld })}<body class="page">

@@ -116,7 +116,7 @@ export default {
     'The poems were written for this site. Stories are short retellings of tradition.': 'ಕವಿತೆಗಳನ್ನು ಈ ತಾಣಕ್ಕಾಗಿ ಬರೆಯಲಾಗಿದೆ. ಕಥೆಗಳು ಸಂಪ್ರದಾಯದ ಸಂಕ್ಷಿಪ್ತ ನಿರೂಪಣೆಗಳು.',
     'All festivals, with dates and stories': 'ಎಲ್ಲ ಹಬ್ಬಗಳು, ದಿನಾಂಕ ಮತ್ತು ಕಥೆಗಳೊಂದಿಗೆ',
     'City data: city-timezones, from SimpleMaps. Astronomy: Astronomy Engine by Don Cross.': 'ನಗರ ಮಾಹಿತಿ: SimpleMapsನ city-timezones. ಖಗೋಳ ಗಣನೆ: Don Cross ಅವರ Astronomy Engine.',
-    'Howdy, Send Invite and Celebrate..!': 'ಹೌಡಿ, ಆಹ್ವಾನ ಕಳುಹಿಸಿ, ಸಂಭ್ರಮಿಸಿ..!',
+    'Utsav Day, Send Invite and Celebrate..!': 'ಉತ್ಸವ್ ಡೇ, ಆಹ್ವಾನ ಕಳುಹಿಸಿ, ಸಂಭ್ರಮಿಸಿ..!',
     'No city by that name. Try the nearest larger town.': 'ಆ ಹೆಸರಿನ ನಗರವಿಲ್ಲ. ಹತ್ತಿರದ ದೊಡ್ಡ ಪಟ್ಟಣವನ್ನು ಹುಡುಕಿ.',
     'The list of cities could not be loaded. Check your connection and open this again.': 'ನಗರಗಳ ಪಟ್ಟಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.',
     'This language could not be loaded. Check your connection and try again.': 'ಈ ಭಾಷೆ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',

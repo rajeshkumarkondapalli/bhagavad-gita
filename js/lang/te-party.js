@@ -4,7 +4,7 @@ export default {
   '{n} min ago': '{n} నిమిషాల క్రితం',
   '{n} h ago': '{n} గంటల క్రితం',
   'Hosted by {name}': 'ఆతిథ్యం: {name}',
-  'howdie.si could not be reached. Check your connection and try again.': 'howdie.si అందుబాటులో లేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.',
+  'Utsav Day could not be reached. Check your connection and try again.': 'ఉత్సవ్ డే అందుబాటులో లేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.',
   'Please sign in again to continue.': 'కొనసాగడానికి మళ్లీ సైన్ ఇన్ చేయండి.',
   'Emergency alert': 'అత్యవసర హెచ్చరిక',
   'From the organizer': 'నిర్వాహకుల నుంచి',

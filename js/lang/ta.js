@@ -116,7 +116,7 @@ export default {
     'The poems were written for this site. Stories are short retellings of tradition.': 'கவிதைகள் இந்தத் தளத்துக்காக எழுதப்பட்டவை. கதைகள் மரபுக் கதைகளின் சுருக்கங்கள்.',
     'All festivals, with dates and stories': 'எல்லாப் பண்டிகைகளும், தேதிகளும் கதைகளும்',
     'City data: city-timezones, from SimpleMaps. Astronomy: Astronomy Engine by Don Cross.': 'நகரத் தரவு: SimpleMaps வழங்கும் city-timezones. வானியல்: Don Cross எழுதிய Astronomy Engine.',
-    'Howdy, Send Invite and Celebrate..!': 'ஹவ்டி, அழைப்பிதழ் அனுப்புங்கள், கொண்டாடுங்கள்..!',
+    'Utsav Day, Send Invite and Celebrate..!': 'உத்சவ் டே, அழைப்பிதழ் அனுப்புங்கள், கொண்டாடுங்கள்..!',
     'No city by that name. Try the nearest larger town.': 'அந்தப் பெயரில் நகரம் இல்லை. அருகிலுள்ள பெரிய ஊரைத் தேடுங்கள்.',
     'The list of cities could not be loaded. Check your connection and open this again.': 'நகரங்களின் பட்டியலை ஏற்ற முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் திறங்கள்.',
     'This language could not be loaded. Check your connection and try again.': 'இந்த மொழியை ஏற்ற முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.',

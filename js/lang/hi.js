@@ -116,7 +116,7 @@ export default {
     'The poems were written for this site. Stories are short retellings of tradition.': 'कविताएँ इस साइट के लिए लिखी गई हैं। कथाएँ परंपरा का संक्षिप्त रूप हैं।',
     'All festivals, with dates and stories': 'सभी त्योहार, तारीखों और कथाओं के साथ',
     'City data: city-timezones, from SimpleMaps. Astronomy: Astronomy Engine by Don Cross.': 'शहरों का डेटा: SimpleMaps से city-timezones. खगोल गणना: Don Cross का Astronomy Engine.',
-    'Howdy, Send Invite and Celebrate..!': 'हाउडी, निमंत्रण भेजें और जश्न मनाएँ..!',
+    'Utsav Day, Send Invite and Celebrate..!': 'उत्सव डे, निमंत्रण भेजें और जश्न मनाएँ..!',
     'No city by that name. Try the nearest larger town.': 'इस नाम का कोई शहर नहीं मिला। पास का बड़ा शहर खोजें।',
     'The list of cities could not be loaded. Check your connection and open this again.': 'शहरों की सूची लोड नहीं हुई। कनेक्शन जाँचें और फिर खोलें।',
     'This language could not be loaded. Check your connection and try again.': 'यह भाषा लोड नहीं हुई। कनेक्शन जाँचें और फिर कोशिश करें।',

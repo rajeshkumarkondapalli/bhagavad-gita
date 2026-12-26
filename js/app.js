@@ -341,13 +341,13 @@ function render() {
   if (state.view === 'party') {
     document.documentElement.style.cssText = paint(['#c2356b', '#7a3fb0']);
     partyHeader();
-    document.title = tr('Howdy, Send Invite and Celebrate..!');
+    document.title = tr('Utsav Day, Send Invite and Celebrate..!');
     party.draw();
     if (party.home()) askPlace();
     if (focus && document.activeElement?.id !== focus) $(focus)?.focus({ preventScroll: true });
     return themeColor();
   }
-  document.title = tr('Howdy, Send Invite and Celebrate..!');
+  document.title = tr('Utsav Day, Send Invite and Celebrate..!');
   $('view').innerHTML = state.view === 'today' ? todayView() : calendarView();
   if (state.view !== 'today') {
     const g = dayEvents(state.date, state.place);
