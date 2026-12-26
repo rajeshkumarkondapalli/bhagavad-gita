@@ -14,10 +14,14 @@ export function setSession(value) {
 }
 export const accountIcon = () => (session ? `<b>${esc(email()[0]?.toUpperCase() || '?')}</b>` : PERSON);
 
+/** Whether a sign-in began on this device in the last few minutes. Anyone can send a link to #/signed-in, so others are ignored. */
+export const signingIn = () => Date.now() - (store.get('signInAt') || 0) < 11 * 60000; // the server allows 10 minutes
+
 /** The page to come back to. A party's address never carries the guest's key. */
 const here = () => (location.hash.startsWith('#/') ? location.hash.slice(1).replace(/\?.*/, '') : `/${location.hash.slice(1)}`);
 export function signIn(back = here()) {
   dispatchEvent(new Event('beforesignin')); // a half-written invitation is put aside
+  store.set('signInAt', Date.now());
   location.assign(`/api/auth/google?return=${encodeURIComponent(back)}`);
 }
 export async function signOut() {

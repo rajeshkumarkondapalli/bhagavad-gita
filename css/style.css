@@ -399,7 +399,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .emergency > svg { color: #fff; }
 .emergency .btn { background: #fff; color: #b71c14; }
 .emergency .btn.quiet { background: none; color: #fff; }
-#toast { position: fixed; z-index: 20; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 76px); translate: -50%; width: max-content; max-width: min(calc(100% - 32px), 460px); padding: 13px 20px; border-radius: 18px; background: var(--ink); color: var(--bg); font-weight: 600; box-shadow: 0 8px 30px rgba(0, 0, 0, .3); overflow-wrap: anywhere; }
+#toast { position: fixed; pointer-events: none; z-index: 20; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 76px); translate: -50%; width: max-content; max-width: min(calc(100% - 32px), 460px); padding: 13px 20px; border-radius: 18px; background: var(--ink); color: var(--bg); font-weight: 600; box-shadow: 0 8px 30px rgba(0, 0, 0, .3); overflow-wrap: anywhere; }
 #toast:empty { padding: 0; box-shadow: none; }
 #toast.bad { background: #b71c14; color: #fff; }
 .cheer { position: fixed; inset: 0; z-index: 19; overflow: hidden; pointer-events: none; }

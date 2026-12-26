@@ -2,7 +2,7 @@
 // The address says what is open: #/ (home), #/new, #/p/<id>, #/p/<id>/edit. A guest's link adds ?k=<their key>,
 // and ?tab=updates opens one part of a party. The API is server/party.js.
 import { $, esc, icon, store } from './util.js';
-import { token, email, setSession, openAccount } from './account.js';
+import { token, email, setSession, signingIn, openAccount } from './account.js';
 
 const POLL = 15000; // ms between checks for updates while a party is open
 const PINNED = 12 * 3600000; // ms an emergency stays at the top
@@ -327,7 +327,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       <a class="btn quiet" href="/api/parties/${esc(p.id)}/calendar.ics${key}">${tr('Add all to my calendar')}</a>`);
   }
   function rsvpTab(p) {
-    const r = P.rsvp;
+    const r = P.rsvp ||= answerOf(p); // empty just after an answer
     return page(counts(p), `<form class="card form" data-form="rsvp"><h2>${tr('Your answer')}</h2><p class="hint">${tr('Answering as {name}. Only the host sees it.', { name: esc(p.me.name) })}</p>
       <div class="seg" role="group">${[['yes', tr('Going')], ['maybe', tr('Maybe')], ['no', tr('Can’t go')]].map(([k, n]) => `<button type="button" id="rsvp-${k}" data-p="status" data-x="${k}" aria-pressed="${r.status === k}">${n}</button>`).join('')}</div>
       ${r.status === 'yes' ? `<div class="count"><span>${tr('Bringing guests')}</span><button type="button" class="ico" id="less" data-p="plus" data-x="-1" aria-label="${tr('One fewer guest')}">${I.minus}</button><b aria-live="polite">${r.plusOnes}</b><button type="button" class="ico" id="more" data-p="plus" data-x="1" aria-label="${tr('One more guest')}">${I.plus}</button></div>` : ''}
@@ -395,15 +395,20 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   /* ---------- actions ---------- */
   const refresh = async () => { P.party = await api('GET', `/parties/${P.id}`); };
   const go = (route) => { location.hash = route; };
+  /** Sends the guest's answer. It is kept at once, in case the party cannot be read again. */
+  async function sendAnswer(id, body) {
+    const { rsvp, rsvpSummary } = await api('POST', `/parties/${id}/rsvps`, body);
+    if (P.id === id && P.party?.me) Object.assign(P.party, { rsvpSummary, me: { ...P.party.me, rsvp } });
+    P.rsvp = null;
+    await load();
+  }
   async function answer(status, name) {
     const { id } = P;
     if (P.party.publicView) {
       saveKey(id, (await api('POST', `/parties/${id}/join`, { name })).key);
       if (name) store.set('myName', name);
     }
-    await api('POST', `/parties/${id}/rsvps`, { status, email: email() });
-    P.rsvp = null;
-    await load();
+    await sendAnswer(id, { status, email: email() });
     thank(status);
   }
   const thank = (status) => (status === 'no' ? toast(tr('Thanks for letting the host know.')) : celebrate(status === 'yes' ? tr('See you there!') : tr('Answer saved!')));
@@ -419,10 +424,8 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     quick: (value) => answer(value || 'yes'),
     async rsvp() {
       const r = P.rsvp;
-      await api('POST', `/parties/${P.id}/rsvps`, { status: r.status, plusOnes: r.plusOnes, attendingStops: r.stops, email: r.email.trim(), message: r.message });
+      await sendAnswer(P.id, { status: r.status, plusOnes: r.plusOnes, attendingStops: r.stops, email: r.email.trim(), message: r.message });
       store.set('myEmail', r.email.trim());
-      P.rsvp = null;
-      await load();
       thank(r.status);
     },
     async save() {
@@ -550,7 +553,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     open(hash) {
       const [path, query] = hash.split(/\?(.*)/s), q = new URLSearchParams(query);
       if (path === '/signed-in') {
-        if (q.get('token')) { setSession({ token: q.get('token'), email: q.get('email') || '' }); toast(tr('Signed in as {email}', { email: q.get('email') })); } else toast(q.get('error') ? problem(q.get('error')) : tr('Sign-in did not work. Please try again.'), true);
+        if (q.get('token') && signingIn()) { setSession({ token: q.get('token'), email: q.get('email') || '' }); toast(tr('Signed in as {email}', { email: q.get('email') })); } else toast(q.get('error') ? problem(q.get('error')) : tr('Sign-in did not work. Please try again.'), true);
         Object.assign(P, { hosting: null, party: null, id: null });
         const to = q.get('return') || '/';
         return /^\/(today|muhurat|calendar|\d{4}-\d\d-\d\d)$/.test(to) ? `#${to.slice(1)}` : `#${to.startsWith('/signed-in') ? '/' : to}`;
@@ -559,13 +562,14 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       const kept = id && id === P.id && P.party;
       if (id !== P.id) Object.assign(P, { id, party: null, notes: [], photos: [], error: null, locked: null, rsvp: null, tab: 'invitation', f: {} });
       const next = id ? (edit ? 'edit' : 'party') : path === '/new' ? 'new' : 'home';
-      if (next !== P.page) P.draft = P.page === 'new' && next === 'home' ? P.draft : null;
+      // A started invitation is still there after a look at the list of parties.
+      if (next !== P.page && !(P.draft?.title && ['new', 'home'].includes(P.page) && ['new', 'home'].includes(next))) P.draft = null;
       P.page = next;
       P.route = path;
       const tab = q.get('tab') === 'rsvp' ? 'guests' : q.get('tab');
       if (TABS.includes(tab)) P.tab = tab;
       // The key is kept on the device and taken out of the address, so a copied address does not give it away.
-      if (id && q.get('k')) { P.rsvp = null; if (saveKey(id, q.get('k'))) history.replaceState(null, '', `#${path}`); }
+      if (id && q.get('k')) { if (q.get('k') !== keyOf(id)) Object.assign(P, { party: null, rsvp: null }); if (saveKey(id, q.get('k'))) history.replaceState(null, '', `#${path}`); }
       if (id && !(kept && edit)) load();
       if (next === 'home') loadHome();
     },
