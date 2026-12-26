@@ -29,6 +29,7 @@ export default {
   'Celebrate together': 'కలిసి వేడుక చేసుకుందాం',
   'Invitations, RSVPs and every stop of the party': 'ఆహ్వానాలు, జవాబులు, వేడుకలోని ప్రతి చోటు',
   'Create an invitation': 'ఆహ్వానం తయారు చేయండి',
+  'How party invitations work': 'పార్టీ ఆహ్వానాలు ఎలా పనిచేస్తాయి',
   'You’re hosting': 'మీరు నిర్వహిస్తున్నవి',
   'You’re invited': 'మీకు వచ్చిన ఆహ్వానాలు',
   'No parties yet. Create your first invitation.': 'ఇంకా వేడుకలు లేవు. మీ మొదటి ఆహ్వానం తయారు చేయండి.',

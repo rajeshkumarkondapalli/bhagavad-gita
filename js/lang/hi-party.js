@@ -29,6 +29,7 @@ export default {
   'Celebrate together': 'साथ मिलकर मनाएँ',
   'Invitations, RSVPs and every stop of the party': 'निमंत्रण, जवाब और पार्टी का हर पड़ाव',
   'Create an invitation': 'निमंत्रण बनाएँ',
+  'How party invitations work': 'पार्टी निमंत्रण कैसे काम करते हैं',
   'You’re hosting': 'आपकी पार्टियाँ',
   'You’re invited': 'आपको मिले निमंत्रण',
   'No parties yet. Create your first invitation.': 'अभी कोई पार्टी नहीं। अपना पहला निमंत्रण बनाएँ।',

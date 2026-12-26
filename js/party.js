@@ -73,7 +73,7 @@ async function copy(text, done) {
   try { await navigator.clipboard.writeText(text); toast(done); } catch { prompt('', text); }
 }
 
-export function createParty({ tr, date, day, festivals, redraw, showing }) {
+export function createParty({ tr, date, day, festivals, guide, redraw, showing }) {
   const P = { route: '/', page: 'home', id: null, tab: 'invitation', party: null, notes: [], photos: [], error: null, locked: null, hosting: null, draft: null, rsvp: null, f: {} };
   const closed = new Set(); // emergencies put away without an answer
   const keys = {}; // guest keys, if the device keeps nothing
@@ -245,6 +245,7 @@ export function createParty({ tr, date, day, festivals, redraw, showing }) {
     const rows = (list, mine) => `<div class="list">${list.map((p) => `<div class="party"><a href="#/p/${esc(p.id)}">${thumb(p.theme, p.start)}<span><b>${esc(p.title)}</b><small>${dayOf(p.start)}, ${clock(p.start)}</small></span>${mine ? I.right : ''}</a>${mine ? '' : `<button class="ico" data-p="forget" data-x="${esc(p.id)}" aria-label="${tr('Remove {name} from this list', { name: esc(p.title) })}">${I.close}</button>`}</div>`).join('')}</div>`;
     return page(`
       <section class="inv welcome d-confetti"><p class="script">${tr('Celebrate together')}</p><h2>${tr('Invitations, RSVPs and every stop of the party')}</h2><button class="btn" data-p="new">${tr('Create an invitation')}</button></section>
+      ${guide() ? `<p class="about"><a href="${guide()}">${tr('How party invitations work')}</a></p>` : ''}
       ${hosting.length ? `<section><h2 class="head">${tr('You’re hosting')}</h2>${rows(hosting, true)}</section>` : ''}
       ${guest.length ? `<section><h2 class="head">${tr('You’re invited')}</h2>${rows(guest, false)}</section>` : ''}
       ${P.hosting && !hosting.length && !guest.length ? `<p class="empty">${tr('No parties yet. Create your first invitation.')}</p>` : ''}`,
