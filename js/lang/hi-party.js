@@ -170,7 +170,6 @@ export default {
   'Party deleted': 'पार्टी हटाई गई',
   'New invitation': 'नया निमंत्रण',
   'Edit invitation': 'निमंत्रण बदलें',
-  'Plan it, share it, celebrate it': 'योजना बनाएँ, साझा करें, मनाएँ',
   'Signed in as {email}': '{email} से साइन इन हैं',
   'Google sign-in is not set up yet.': 'Google साइन इन अभी तैयार नहीं है।',
   'Sign-in did not work. Please try again.': 'साइन इन नहीं हो सका। फिर कोशिश करें।',

@@ -547,7 +547,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       if (P.page === 'new') return { title: tr('New invitation') };
       if (P.page === 'edit') return { title: tr('Edit invitation'), sub: P.party && esc(P.party.title) };
       if (P.page === 'party') return { title: esc(P.party?.title || P.locked?.title || tr('Invitation')), sub: P.party && `${dayOf(starts(P.party))}, ${clock(starts(P.party))}` };
-      return { title: tr('Howdy, Send Invite and Celebrate..!'), sub: tr('Plan it, share it, celebrate it') };
+      return { title: tr('Howdy, Send Invite and Celebrate..!') };
     },
     /** Opens an address such as /p/abc. Gives back another one if the browser should go there instead. */
     open(hash) {
