@@ -116,7 +116,7 @@ export default {
     'The poems were written for this site. Stories are short retellings of tradition.': 'కవితలు ఈ సైట్ కోసం రాసినవి. కథలు సంప్రదాయ గాథలకు సంక్షిప్త రూపాలు.',
     'All festivals, with dates and stories': 'అన్ని పండుగలు, తేదీలు, కథలతో',
     'City data: city-timezones, from SimpleMaps. Astronomy: Astronomy Engine by Don Cross.': 'నగరాల సమాచారం: SimpleMaps నుంచి city-timezones. ఖగోళ గణన: Don Cross రాసిన Astronomy Engine.',
-    'Today’s Panchang and Festivals: Tithi, Rahu Kaal, Shubh Muhurat': 'నేటి పంచాంగం, పండుగలు: తిథి, రాహుకాలం, శుభ ముహూర్తం',
+    'Howdy, Send Invite and Celebrate..!': 'హౌడీ, ఆహ్వానం పంపండి, వేడుక చేసుకోండి..!',
     'No city by that name. Try the nearest larger town.': 'ఆ పేరుతో నగరం లేదు. దగ్గర్లోని పెద్ద పట్టణం పేరు ప్రయత్నించండి.',
     'The list of cities could not be loaded. Check your connection and open this again.': 'నగరాల జాబితా లోడ్ కాలేదు. కనెక్షన్ చూసుకుని మళ్లీ తెరవండి.',
     'This language could not be loaded. Check your connection and try again.': 'ఈ భాష లోడ్ కాలేదు. కనెక్షన్ చూసుకుని మళ్లీ ప్రయత్నించండి.',

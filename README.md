@@ -1,4 +1,4 @@
-# Today’s festivals and panchang
+# Howdy, Send Invite and Celebrate..!
 
 A static website that works out the date and place in the browser, then shows:
 
@@ -7,7 +7,7 @@ A static website that works out the date and place in the browser, then shows:
 - the Vedic panchang and the good and bad times for that place
 - a calendar of festivals for any month
 
-It has four tabs along the bottom. The site opens on the first, **Party Buddy**, which plans parties (invitations, guests, RSVPs, stops, updates and photo links) and lists today’s and the next festivals below them. **Today**, **Muhurat** and **Calendar** hold everything above.
+It has four tabs along the bottom. The site opens on the first, **Home**, which plans parties (invitations, guests, RSVPs, stops, updates and photo links) and lists today’s and the next festivals below them. **Today**, **Muhurat** and **Calendar** hold everything above.
 
 All of it reads in English, Telugu, Tamil, Kannada and Hindi. The language button is at the top right.
 
@@ -21,7 +21,7 @@ npm start     # then open http://localhost:8080
 npm test      # Node 20 or later
 ```
 
-The site is published on Vercel. Any static host can serve the calendar, but Party Buddy, sign-in and the visit history need Vercel. On your computer, parties are kept in `.data/party.json`. Browsers give the visitor’s location only over HTTPS.
+The site is published on Vercel. Any static host can serve the calendar, but parties, sign-in and the visit history need Vercel. On your computer, parties are kept in `.data/party.json`. Browsers give the visitor’s location only over HTTPS.
 
 ## Visit history
 
@@ -30,7 +30,7 @@ Each time a page opens, `js/visit.js` calls `api/visit.js`, a Vercel function th
 | Column | What it holds |
 | --- | --- |
 | `visited_at` | Date and time, with time zone |
-| `url` | The full page address. For Party Buddy, without the part after `#`, which can hold a guest’s key |
+| `url` | The full page address. For parties, without the part after `#`, which can hold a guest’s key |
 | `city`, `region`, `country` | Approximate place, worked out by Vercel from the network address. Country and region are ISO codes, such as `IN` and `TG` |
 | `latitude`, `longitude` | Approximate position of that place |
 
@@ -38,7 +38,7 @@ The network address, the browser’s own location and any visitor id are not kep
 
 The function needs `DATABASE_URL`, which Vercel sets when the Neon database is connected to the project. Without it the site still works, and the function logs an error.
 
-## Party Buddy
+## Parties on the Home tab
 
 It comes from the separate `party-buddy` repository, with its Flutter app rewritten as part of this site.
 
@@ -68,7 +68,7 @@ A new file must also be listed in `sw.js`, which keeps the offline copy. A test 
 
 English is the default, and the choice is remembered on the device. A link can set it too: `/?lang=te`.
 
-The English text is the key. `js/lang/te.js`, `ta.js`, `kn.js` and `hi.js` hold the words, panchang terms, dates, city names and verses. Beside each one, the `-festivals.js` file holds the worship, poems and stories, and the `-party.js` file holds the words for Party Buddy. A phrase with no translation shows in English, and a test lists what is missing.
+The English text is the key. `js/lang/te.js`, `ta.js`, `kn.js` and `hi.js` hold the words, panchang terms, dates, city names and verses. Beside each one, the `-festivals.js` file holds the worship, poems and stories, and the `-party.js` file holds the words for the Home tab. A phrase with no translation shows in English, and a test lists what is missing.
 
 After changing any English text, change it in these files too, then run `npm run pages`. To add a language, add its three files, then list them in `js/lang/index.js` and `sw.js`.
 
@@ -88,9 +88,9 @@ The web address and the years shown are at the top of `scripts/build-pages.mjs`.
 | `js/lang/` | The translations |
 | `js/art.js` | The illustrations |
 | `js/app.js` | The calendar pages, and the tabs along the bottom |
-| `js/party.js` | The Party Buddy pages |
+| `js/party.js` | The Home tab and party pages |
 | `js/account.js` | Google sign-in, shared by every tab |
-| `api/party.js`, `server/` | The Party Buddy and sign-in API, its storage, and the server for `npm start` |
+| `api/party.js`, `server/` | The party and sign-in API, its storage, and the server for `npm start` |
 | `js/visit.js`, `api/visit.js` | The visit history |
 | `sw.js`, `manifest.webmanifest` | Offline copy and app details |
 | `data/cities.json` | Cities for the search |

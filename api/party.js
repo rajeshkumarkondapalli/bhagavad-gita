@@ -11,7 +11,7 @@ export default function handler(req, res) {
   } catch (err) {
     console.error('Party Buddy cannot start:', err.message);
     res.writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    return res.end(JSON.stringify({ error: 'Party Buddy is not set up yet' }));
+    return res.end(JSON.stringify({ error: 'howdie.si is not set up yet' }));
   }
   return app(req, res);
 }

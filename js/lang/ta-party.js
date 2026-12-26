@@ -1,10 +1,10 @@
-// Tamil words for Party Buddy and the account sheet.
+// Tamil words for the Home tab and the account sheet.
 export default {
   'just now': 'இப்போது',
   '{n} min ago': '{n} நிமிடம் முன்',
   '{n} h ago': '{n} மணி நேரம் முன்',
   'Hosted by {name}': 'விருந்தளிப்பவர்: {name}',
-  'Party Buddy could not be reached. Check your connection and try again.': 'பார்ட்டி பட்டி-ஐ அடைய முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலுங்கள்.',
+  'howdie.si could not be reached. Check your connection and try again.': 'howdie.si-ஐ அடைய முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலுங்கள்.',
   'Please sign in again to continue.': 'தொடர மீண்டும் உள்நுழையுங்கள்.',
   'Emergency alert': 'அவசர அறிவிப்பு',
   'From the organizer': 'அமைப்பாளரிடமிருந்து',
@@ -179,7 +179,7 @@ export default {
   'Sign out': 'வெளியேறு',
   'Sign in to create and manage parties. The calendar works without an account.': 'விருந்துகளை உருவாக்க உள்நுழையுங்கள். நாட்காட்டிக்குக் கணக்கு தேவையில்லை.',
   'Continue with Google': 'Google மூலம் தொடருங்கள்',
-  'Party Buddy': 'பார்ட்டி பட்டி',
+  'Home': 'முகப்பு',
   'Sections': 'பிரிவுகள்',
   '{name} created “{title}”': '{name} “{title}” உருவாக்கினார்',
   '{name} joined with the public link': '{name} பொது இணைப்பு மூலம் சேர்ந்தார்',

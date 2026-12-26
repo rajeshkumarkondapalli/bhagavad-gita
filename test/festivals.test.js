@@ -90,7 +90,7 @@ test('the offline copy lists every file the site loads', async () => {
   const root = new URL('../', import.meta.url);
   const listed = new Set(readFileSync(new URL('sw.js', root), 'utf8').match(/'[^']+\.(js|css|json|png|svg|html|webmanifest)'/g).map((s) => s.slice(1, -1)));
   const onDisk = ['js', 'css', 'data'].flatMap((d) => readdirSync(new URL(d, root), { recursive: true }).filter((f) => /\.\w+$/.test(f)).map((f) => `${d}/${f}`));
-  onDisk.push(...readdirSync(root).filter((f) => /\.(html|png|svg|webmanifest)$/.test(f) && f !== 'og.png'));
+  onDisk.push(...readdirSync(root).filter((f) => /\.(html|png|svg|webmanifest)$/.test(f) && !/^og(-home)?\.png$/.test(f)));
   assert.deepEqual([...listed].sort(), onDisk.sort());
 });
 

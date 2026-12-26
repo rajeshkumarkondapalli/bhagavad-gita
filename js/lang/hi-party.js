@@ -1,10 +1,10 @@
-// Hindi words for Party Buddy and the account sheet.
+// Hindi words for the Home tab and the account sheet.
 export default {
   'just now': 'अभी',
   '{n} min ago': '{n} मिनट पहले',
   '{n} h ago': '{n} घंटे पहले',
   'Hosted by {name}': 'मेज़बान: {name}',
-  'Party Buddy could not be reached. Check your connection and try again.': 'पार्टी बडी तक नहीं पहुँच सके। इंटरनेट देखकर फिर कोशिश करें।',
+  'howdie.si could not be reached. Check your connection and try again.': 'howdie.si तक नहीं पहुँच सके। इंटरनेट देखकर फिर कोशिश करें।',
   'Please sign in again to continue.': 'आगे बढ़ने के लिए फिर साइन इन करें।',
   'Emergency alert': 'आपात सूचना',
   'From the organizer': 'आयोजक की ओर से',
@@ -179,7 +179,7 @@ export default {
   'Sign out': 'साइन आउट',
   'Sign in to create and manage parties. The calendar works without an account.': 'पार्टी बनाने और सँभालने के लिए साइन इन करें। कैलेंडर बिना खाते के चलता है।',
   'Continue with Google': 'Google से आगे बढ़ें',
-  'Party Buddy': 'पार्टी बडी',
+  'Home': 'होम',
   'Sections': 'अनुभाग',
   '{name} created “{title}”': '{name} ने “{title}” बनाया',
   '{name} joined with the public link': '{name} सार्वजनिक लिंक से जुड़े',
