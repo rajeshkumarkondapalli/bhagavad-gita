@@ -7,7 +7,7 @@ A static website that works out the date and place in the browser, then shows:
 - the Vedic panchang and the good and bad times for that place
 - a calendar of festivals for any month
 
-It has four tabs along the bottom. The site opens on the first, **Home**, which plans parties (invitations, guests, RSVPs, stops, updates and photo links) and lists today’s and the next festivals below them. **Today** and **Calendar** hold everything above. **Invitations**, the last, has every party the person created or was invited to, past ones too, and opens a pasted invite link.
+It has three tabs along the bottom. The site opens on the first, **Home**, which plans parties (invitations, guests, RSVPs, stops, updates and photo links) and lists today’s and the next festivals below them. **Calendar** holds everything above: the chosen day first, then the month. **Invitations**, the last, has every party the person created or was invited to, past ones too, and opens a pasted invite link.
 
 All of it reads in English, Telugu, Tamil, Kannada and Hindi. The language button is at the top right.
 
@@ -61,7 +61,7 @@ Google only returns to that address, so sign-in does not work on preview deploym
 
 ## Install it as an app
 
-The site is a web app. On a phone or computer, use “Install app” on the Today page, or “Add to Home Screen” in Safari’s Share menu. It then opens full screen and works offline. This needs HTTPS (or localhost).
+The site is a web app. On a phone or computer, use “Install app” on the Calendar page, or “Add to Home Screen” in Safari’s Share menu. It then opens full screen and works offline. This needs HTTPS (or localhost).
 
 A new file must also be listed in `sw.js`, which keeps the offline copy. A test checks this.
 

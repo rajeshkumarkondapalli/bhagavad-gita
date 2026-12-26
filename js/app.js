@@ -11,8 +11,7 @@ const ICONS = {
   pin: icon('<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>'),
   lang: icon('<path d="M3 6h11M8.500 3.500V6M12 6c-1 4-4 7.500-8.500 9.500M5.500 9.500c1.500 2.800 4 5 7 6M12 20.500l4.500-10 4.500 10M13.600 17h5.800"/>'),
   check: icon('<path d="M5 12.500l4.500 4.500L19 7.500"/>'),
-  left: icon('<path d="M15 5l-7 7 7 7"/>'), right: icon('<path d="M9 5l7 7-7 7"/>'),
-  today: icon('<path d="M12 3c3.500 3.800 4.500 5.600 4.500 7.500a4.500 4.500 0 0 1-9 0C7.500 8.600 8.500 6.800 12 3z"/><path d="M3 17h18c-1 2.800-4 4-9 4s-8-1.200-9-4z"/>'),
+  left: icon('<path d="M15 5l-7 7 7 7"/>'), right: icon('<path d="M9 5l7 7-7 7"/>'), down: icon('<path d="M5 9l7 7 7-7"/>'),
   party: icon('<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V15h-5v5.500H5a1 1 0 0 1-1-1z"/>'),
   invites: icon('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/>'),
   calendar: icon('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
@@ -84,8 +83,8 @@ function setPlace(place) {
 }
 
 /* ---------- state ---------- */
-const VIEWS = ['today', 'calendar'];
-let toTimes = false; // the next drawing of Today opens at its good and bad times, as the address #muhurat asks
+let jump = null; // the part of Calendar, 'muhurat' or 'month', that its next drawing opens at
+const open = new Set(); // the lists of times that are unfolded
 const state = { place: store.get('place') || guessPlace(), date: null, view: 'party', religion: null, event: 0, section: 'puja', night: null, month: null, filter: null };
 const now = () => civil(Date.now(), state.place.tz);
 state.date = now();
@@ -97,23 +96,23 @@ function readHash() {
     history.replaceState(null, '', next);
     return readHash();
   }
-  if (VIEWS.includes(h)) state.view = h;
-  else if (h === 'muhurat') { state.view = 'today'; toTimes = true; }
-  else if (/^\d{4}-\d{2}-\d{2}$/.test(h) && key(fromKey(h)) === h && !Number.isNaN(Date.parse(h))) { state.view = 'today'; pick(fromKey(h)); }
+  if (h === 'calendar' || h === 'today') state.view = 'calendar'; // Today was a tab of its own once, and links to it are still around
+  else if (h === 'muhurat') { state.view = 'calendar'; jump = 'muhurat'; }
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(h) && key(fromKey(h)) === h && !Number.isNaN(Date.parse(h))) { state.view = 'calendar'; pick(fromKey(h)); }
 }
-function pick(date) { state.date = date; state.religion = null; state.event = 0; state.night = null; }
+function pick(date) { state.date = date; state.religion = null; state.event = 0; state.night = null; state.month = null; }
 
 /* ---------- home: parties ---------- */
 const party = createParty({
   tr: (text, values) => tr(text, values),
   date: (d, o) => L.date(d, o),
   day: () => state.date,
-  // Under the parties: today's festivals, then the next ones. Each opens in Today.
+  // Under the parties: today's festivals, then the next ones. Each opens in Calendar.
   festivals: () => {
     const today = now(), events = dayEvents(today, state.place).flatMap((g) => g.events);
     const list = events.some((e) => !e.daily) ? events.filter((e) => !e.daily) : events;
     return `<section><h2 class="head">${tr('Festivals on this day')}<small>${D(today, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h2><div class="feasts">${list.map((e) => festivalCard({ ...e, date: key(today) }, 'wide')).join('')}</div></section>
-      <section><div class="headrow"><h2 class="head">${tr('Coming up')}</h2><button class="more" data-view="calendar">${tr('Calendar')}${ICONS.right}</button></div><div class="posters">${upcoming(today, state.place, 6).map((e) => festivalCard(e, 'poster')).join('')}</div></section>`;
+      <section><div class="headrow"><h2 class="head">${tr('Coming up')}</h2><button class="more" data-view="calendar" data-part="month">${tr('Calendar')}${ICONS.right}</button></div><div class="posters">${upcoming(today, state.place, 6).map((e) => festivalCard(e, 'poster')).join('')}</div></section>`;
   },
   guide: () => (embedded ? '' : `${folder()}party-invitations/`),
   redraw: () => { if (state.view === 'party') render(); },
@@ -253,14 +252,18 @@ function header() {
   const start = addDays(state.date, -3), today = key(now());
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const big = new Set([...new Set(days.map((d) => d.y))].flatMap((y) => yearEvents(y, state.place)).filter((e) => !e.minor).map((e) => e.date));
-  $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar two"><div><h1><span class="sr">${tr('Festivals and panchang for')} </span>${D(state.date, { weekday: 'long' })}</h1><p class="sub">${D(state.date, { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+  $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar two"><div><h1><span class="sr">${tr('Festivals and panchang for')} </span>${D(state.date, { weekday: 'long' })}</h1><button class="sub" id="to-month" data-part="month">${D(state.date, { day: 'numeric', month: 'long', year: 'numeric' })}${ICONS.down}</button></div>
     <div class="tools">${key(state.date) === today ? '' : `<button class="pill" id="go-today">${tr('Today')}</button>`}
     ${langButton()}
     ${placeButton()}
     ${accountButton()}</div></div>
     <div class="week"><button class="step" id="prev-day" aria-label="${tr('Previous day')}">${ICONS.left}</button>${days.map((d) => { const k = key(d); return `<button data-day="${k}" class="${k === key(state.date) ? 'on' : ''} ${k === today ? 'cur' : ''} ${big.has(k) ? 'has' : ''}" aria-label="${D(d, { weekday: 'long', day: 'numeric', month: 'long' })}${big.has(k) ? `, ${tr('festival')}` : ''}"${k === key(state.date) ? ' aria-current="date"' : ''}>${D(d, { weekday: 'short' })}<b>${d.d}</b><i></i></button>`; }).join('')}<button class="step" id="next-day" aria-label="${tr('Next day')}">${ICONS.right}</button></div></div></div>`;
 }
-function todayView() {
+/** Calendar: the chosen day with its festivals and times, then the month. */
+function calendarView() {
+  return `${dayView()}${monthView()}</div>`;
+}
+function dayView() {
   const groups = dayEvents(state.date, state.place);
   const group = groups.find((g) => g.religion === state.religion) || groups[0];
   state.religion = group.religion;
@@ -272,7 +275,7 @@ function todayView() {
   // Every festival of the day, from all religions, leads the page.
   const fests = groups.flatMap((g) => g.events.map((e, i) => ({ e, i }))).filter((x) => !x.e.daily).sort((a, b) => a.e.minor - b.e.minor);
   const top = fests.length > 1 || (fests.length && groups.length > 1) ? `<div class="fests" role="group" aria-label="${tr('Festivals on this day')}">${fests.map(({ e, i }) => `<button id="fest-${e.id}" data-fest="${e.religion}" data-index="${i}" aria-pressed="${e === ev}">${draw(L.content(e.id).art)}<b>${L.content(e.id).t}</b><small>${tr(RELIGIONS[e.religion].name)}</small></button>`).join('')}</div>` : '';
-  return `<div class="field"><div class="wrap">${top}${isToday ? `<button class="status" id="status" data-times>${statusLine()}</button>` : ''}${faiths}<div class="hero">${draw(c.art)}<div><h2>${c.t}</h2><p class="hello">${c.n}</p><p class="tag">${c.tag}</p>${kind ? `<p class="when" style="display:inline-block">${kind}</p>` : ''}
+  return `<div class="field"><div class="wrap">${top}${isToday ? `<button class="status" id="status" data-part="muhurat">${statusLine()}</button>` : ''}${faiths}<div class="hero">${draw(c.art)}<div><h2>${c.t}</h2><p class="hello">${c.n}</p><p class="tag">${c.tag}</p>${kind ? `<p class="when" style="display:inline-block">${kind}</p>` : ''}
     ${group.events.length > 1 ? `<div class="also" role="group" aria-label="${tr('Also on this day')}">${group.events.map((e, i) => `<button id="ev-${i}" data-event="${i}" aria-pressed="${e === ev}">${L.content(e.id).t}</button>`).join('')}</div>` : ''}</div></div></div></div>
   <div class="sheet"><div class="wrap cols"><div class="col">
     <div class="seg" role="tablist" aria-label="${c.t}">${[['puja', worshipWord(ev.religion)], ['poem', 'Poem'], ['story', 'Story']].map(([k, n]) => `<button role="tab" id="sec-${k}" data-section="${k}" aria-selected="${state.section === k}">${tr(n)}</button>`).join('')}</div>
@@ -285,9 +288,11 @@ function todayView() {
       <div class="tile"><span>${tr('Best daytime')}</span><b>${best ? T(best.start) : tr('None clear')}</b><small>${best ? tr('to {time}', { time: T(best.end) }) : tr('see Muhurat')}</small></div>
       ${['Rahu Kaal', 'Yamaganda'].map((n) => { const x = p.bad.find((b) => b.name === n); return `<div class="tile"><span>${tr(n)}</span><b>${T(x.start)}</b><small>${tr('to {time}, avoid', { time: T(x.end) })}</small></div>`; }).join('')}
     </div></section>
-  </div></div>${muhurat(p, best, isToday)}</div>`;
+  </div></div>${muhurat(p, best, isToday)}`;
 }
-/** The lower half of Today: every good and bad time, the full panchang and the next festivals. */
+/** A list under a heading that folds, so that the month below stays in reach. */
+const fold = (id, title, body) => `<details class="fold" data-fold="${id}"${open.has(id) ? ' open' : ''}><summary id="fold-${id}"><h2 class="head">${title}</h2>${ICONS.down}</summary>${body}</details>`;
+/** Every good and bad time of the day, and the full panchang. */
 function muhurat(p, best, isToday) {
   if (state.night === null) state.night = isToday && Date.now() >= p.sunset;
   const chog = state.night ? p.choghadiya.night : p.choghadiya.day;
@@ -303,18 +308,16 @@ function muhurat(p, best, isToday) {
   return `<section class="wrap" id="muhurat" aria-labelledby="muhurat-title"><h2 class="part" id="muhurat-title">${tr('Muhurat')}<small>${tr('All good and bad times')}</small></h2><div class="cols"><div class="col">
     <section><h2 class="head">${tr('Sunrise to sunrise')}<small>${best ? tr('Best daytime stretch: {span}', { span: span(best) }) : tr('No clear daytime stretch on this day')}</small></h2>${timeline(p)}</section>
     ${p.polar ? `<p class="about">${tr('The Sun does not rise and set here on this date, so these times use 6 am and 6 pm local solar time.')}</p>` : ''}
-    <section><h2 class="head">${tr('Good times')}</h2>${times(p.good, 'good')}</section>
-    <section><h2 class="head">${tr('Times to avoid')}</h2>${times(p.bad, 'bad')}</section>
-    <section><h2 class="head">${tr('Full panchang')}</h2><div class="list">${facts.map(([k, v]) => `<div><span>${tr(k)}</span><span class="val"><b>${v}</b></span></div>`).join('')}</div></section>
+    ${fold('good', tr('Good times'), times(p.good, 'good'))}
+    ${fold('bad', tr('Times to avoid'), times(p.bad, 'bad'))}
   </div><div class="col">
-    <section><h2 class="head">${tr('Choghadiya and hora')}</h2><div class="seg" role="tablist" aria-label="${tr('Part of the day')}"><button role="tab" id="chog-day" data-night="0" aria-selected="${!state.night}">${tr('Day')}</button><button role="tab" id="chog-night" data-night="1" aria-selected="${state.night}">${tr('Night')}</button></div>
-      <ul class="list" style="margin-top:10px">${chog.map((x) => `<li class="q-${x.quality}${isLive(x)}"><div><b>${tr(x.name)}</b>${badge(x)}<small>${tr(CHOGHADIYA_USE[x.name])}</small></div><div class="t">${TD(x.start)}<br>${TD(x.end)}</div></li>`).join('')}</ul></section>
-    <section><h2 class="head">${tr('Hora')}<small>${tr(state.night ? 'The planet that rules each part of the night' : 'The planet that rules each part of the day')}</small></h2><ul class="list q-neutral">${hora.map((x) => `<li class="${isLive(x)}"><div>${L.term('planet', x.name)}${badge(x)}</div><div class="t">${TD(x.start)}</div></li>`).join('')}</ul></section>
-    <section><h2 class="head">${tr('Coming up')}</h2><div class="list">${upcoming(state.date, state.place, 5).map(eventRow).join('')}</div></section>
-    ${about()}
+    ${fold('panchang', tr('Full panchang'), `<div class="list">${facts.map(([k, v]) => `<div><span>${tr(k)}</span><span class="val"><b>${v}</b></span></div>`).join('')}</div>`)}
+    ${fold('chog', tr('Choghadiya and hora'), `<div class="seg" role="tablist" aria-label="${tr('Part of the day')}"><button role="tab" id="chog-day" data-night="0" aria-selected="${!state.night}">${tr('Day')}</button><button role="tab" id="chog-night" data-night="1" aria-selected="${state.night}">${tr('Night')}</button></div>
+      <ul class="list" style="margin-top:10px">${chog.map((x) => `<li class="q-${x.quality}${isLive(x)}"><div><b>${tr(x.name)}</b>${badge(x)}<small>${tr(CHOGHADIYA_USE[x.name])}</small></div><div class="t">${TD(x.start)}<br>${TD(x.end)}</div></li>`).join('')}</ul>
+      <h2 class="head" style="margin-top:22px">${tr('Hora')}<small>${tr(state.night ? 'The planet that rules each part of the night' : 'The planet that rules each part of the day')}</small></h2><ul class="list q-neutral">${hora.map((x) => `<li class="${isLive(x)}"><div>${L.term('planet', x.name)}${badge(x)}</div><div class="t">${TD(x.start)}</div></li>`).join('')}</ul>`)}
   </div></div></section>`;
 }
-function calendarView() {
+function monthView() {
   const m = state.month || { y: state.date.y, m: state.date.m, d: 1 };
   state.month = m;
   const count = new Date(Date.UTC(m.y, m.m, 0)).getUTCDate(), pad = weekday(m);
@@ -325,18 +328,18 @@ function calendarView() {
     const faiths = [...new Set(list.filter((e) => e.date === k && !e.minor).map((e) => e.religion))];
     return `<button data-go="${k}" class="${k === key(now()) ? 'today' : ''} ${k === key(state.date) ? 'on' : ''}" aria-label="${D(d, { day: 'numeric', month: 'long' })}${faiths.length ? `, ${tr('{faiths} festival', { faiths: faiths.map((f) => tr(RELIGIONS[f].name)).join(', ') })}` : ''}">${i + 1}<span class="dots">${faiths.slice(0, 4).map((f) => `<i style="--faith:${RELIGIONS[f].color}"></i>`).join('')}</span></button>`;
   }).join('');
-  return `<div class="sheet"><div class="wrap cols"><div class="col">
+  return `<section class="wrap" id="month"><div class="cols"><div class="col">
     <div class="card"><div class="month"><button id="prev-month" aria-label="${tr('Previous month')}">${ICONS.left}</button><h2 aria-live="polite">${D(m, { month: 'long', year: 'numeric' })}</h2><button id="next-month" aria-label="${tr('Next month')}">${ICONS.right}</button></div>
       <div class="cal">${Array.from({ length: 7 }, (_, i) => `<span>${D({ y: 2026, m: 2, d: 1 + i }, { weekday: 'short' })}</span>`).join('')}${'<i></i>'.repeat(pad)}${cells}</div></div>
     <div class="chips" role="group" aria-label="${tr('Show one religion')}"><button id="f-all" data-filter="" aria-pressed="${!state.filter}">${tr('All')}</button>${Object.entries(RELIGIONS).map(([id, r]) => `<button id="f-${id}" data-filter="${id}" aria-pressed="${state.filter === id}" style="--faith:${r.color}"><i class="dot"></i>${tr(r.name)}</button>`).join('')}</div>
-  </div><div class="col"><section><h2 class="head">${D(m, { month: 'long' })}</h2>${list.length ? `<div class="list">${list.map(eventRow).join('')}</div>` : `<p class="card">${tr('No festivals this month for this religion.')}</p>`}</section>${about()}</div></div></div>`;
+  </div><div class="col"><section><h2 class="head">${D(m, { month: 'long' })}</h2>${list.length ? `<div class="list">${list.map(eventRow).join('')}</div>` : `<p class="card">${tr('No festivals this month for this religion.')}</p>`}</section>${about()}</div></div></section>`;
 }
 const about = () => `<div class="about"><p>${tr('Times are worked out from the positions of the Sun and Moon for {place}, with the Lahiri ayanamsa. Temples and communities may follow another rule, so a festival can fall a day either side.', { place: placeName() })}</p><p>${tr('Muslim dates follow the Umm al-Qura calendar, one day later in South Asia, and depend on the sighting of the moon. Jewish and Muslim days begin at sunset the evening before.')}</p><p>${tr('The poems were written for this site. Stories are short retellings of tradition.')}</p>${embedded ? '' : `<p><a href="${folder()}festivals/">${tr('All festivals, with dates and stories')}</a></p>`}<p>${tr('City data: city-timezones, from SimpleMaps. Astronomy: Astronomy Engine by Don Cross.')}</p></div>`;
 
 /* ---------- render ---------- */
 let shown = '';
 const themeColor = () => { document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--a').trim(); };
-const TABS = [['party', 'Home'], ['today', 'Today'], ['calendar', 'Calendar'], ['invites', 'Invitations']];
+const TABS = [['party', 'Home'], ['calendar', 'Calendar'], ['invites', 'Invitations']];
 function tabbar() {
   $('tabbar').setAttribute('aria-label', tr('Sections'));
   const at = state.view === 'party' ? party.tab() : state.view;
@@ -357,21 +360,16 @@ function render() {
     return themeColor();
   }
   document.title = tr('Utsav Day, Send Invite and Celebrate..!');
-  $('view').innerHTML = state.view === 'today' ? todayView() : calendarView();
-  if (state.view !== 'today') {
-    const g = dayEvents(state.date, state.place);
-    document.documentElement.style.cssText = paint(L.content(g[0].events[0].id).c);
-  }
+  $('view').innerHTML = calendarView();
   header();
-  $('top').firstChild.style.paddingBottom = state.view === 'today' ? '' : '38px';
   for (const x of document.querySelectorAll('.fests [aria-pressed="true"], .faiths [aria-selected="true"]')) {
     const row = x.parentElement; // keep the chosen one in sight
     row.scrollLeft = x.offsetLeft - row.offsetLeft - (row.clientWidth - x.clientWidth) / 2;
   }
   if (focus) $(focus)?.focus({ preventScroll: true });
   themeColor();
-  if (toTimes) $('muhurat')?.scrollIntoView();
-  toTimes = false;
+  if (jump) showPart(jump, 'auto');
+  jump = null;
   askPlace();
 }
 /** Back to where the visitor was on the Home or Invitations tab. Tapped again there, it goes to the start of that tab, unless a party is being edited. */
@@ -381,13 +379,20 @@ function goParty(tab) {
   else if (!party.editing()) location.hash = tab === 'invites' ? '/invitations' : '/';
   scrollTo(0, 0);
 }
-function go(view) {
+/** Scrolls to a part of Calendar. Whoever asks for the times gets the good and bad ones unfolded. */
+function showPart(id, behavior) {
+  if (id === 'muhurat') for (const x of document.querySelectorAll('[data-fold="good"], [data-fold="bad"]')) x.open = true;
+  $(id).scrollIntoView({ behavior });
+}
+/** Opens Calendar at its top, or at one of its parts. */
+function goCalendar(part = null) {
   const leaving = state.view === 'party'; // so that Back returns to the party or the list
-  state.view = view;
-  if (view === 'calendar') state.month = null;
-  history[leaving ? 'pushState' : 'replaceState'](null, '', `#${view}`);
-  render();
+  state.view = 'calendar';
+  state.month = null;
+  history[leaving ? 'pushState' : 'replaceState'](null, '', '#calendar');
   scrollTo(0, 0);
+  jump = part;
+  render();
 }
 
 /** Asks for the location once, and only when festivals or the calendar are showing: guests who open an invite are not asked. */
@@ -408,15 +413,15 @@ document.addEventListener('click', (e) => {
   if (!b || b.closest('dialog')) return;
   const d = b.dataset;
   if (b.id === 'account-btn') return openAccount(tr);
-  if ('times' in d) return $('muhurat').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  if (d.view) return ['party', 'invites'].includes(d.view) ? goParty(d.view) : go(d.view);
+  if (d.part && !d.view) return showPart(d.part, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+  if (d.view) return ['party', 'invites'].includes(d.view) ? goParty(d.view) : goCalendar(d.part);
   if (d.go) {
     pick(fromKey(d.go));
     if (d.faith) {
       state.religion = d.faith;
       state.event = Math.max(0, dayEvents(state.date, state.place).find((g) => g.religion === d.faith).events.findIndex((x) => x.id === d.id));
     }
-    return go('today');
+    return goCalendar();
   }
   if (b.id === 'place-btn') return openPlaces();
   if (b.id === 'lang-btn') return openLangs();
@@ -434,9 +439,12 @@ document.addEventListener('click', (e) => {
   else if (b.id === 'prev-month') shiftMonth(-1);
   else if (b.id === 'next-month') shiftMonth(1);
   else return;
-  if ((d.day || /-(day|today)$/.test(b.id)) && state.month) state.month = null;
   render();
 });
+document.addEventListener('toggle', (e) => { // remembered, because every tap draws the page again
+  const id = e.target.dataset?.fold;
+  if (id) open[e.target.open ? 'add' : 'delete'](id);
+}, true);
 document.addEventListener('keydown', (e) => { // arrow keys move along a row of tabs
   if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.target.role !== 'tab') return;
   const tabs = [...e.target.parentElement.children], step = e.key === 'ArrowRight' ? 1 : -1;
