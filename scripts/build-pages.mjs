@@ -9,7 +9,7 @@ import { draw, paint } from '../js/art.js';
 import { LANGS, DEFAULT_LANG, loadLang } from '../js/lang/index.js';
 import { PARTY_TEXT } from './party-text.mjs';
 
-const SITE = 'https://www.howdie.si/'; // howdie.si redirects here
+const SITE = 'https://www.utsavday.com/'; // utsavday.com redirects here
 const YEARS = [2026, 2027, 2028, 2029, 2030];
 const LOOKED_UP = '2027'; // the next year in the table is the one people look up now
 const PARTY = 'party-invitations';
