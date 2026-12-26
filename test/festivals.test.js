@@ -123,6 +123,7 @@ test('every language covers the whole site', async () => {
     const check = (where, s) => { if (!s || !script[code].test(s) || stray(code).test(s)) wrong.push(`${where}: ${s}`); };
     for (const k of used) if (!L.words[k]) wrong.push(`no word for "${k}"`);
     for (const [k, s] of Object.entries(L.words)) { check(k, s); if (holes(k) !== holes(s)) wrong.push(`placeholders differ: ${k}`); }
+    for (const [k, s] of Object.entries(L.places)) check(k, s);
     for (const [kind, list] of Object.entries(lists)) assert.equal(L.terms[kind].length, list.length, `${code} ${kind}`);
     assert.deepEqual(Object.values(L.dates).map((x) => x.length), [12, 12, 7, 7]);
     assert.deepEqual(Object.keys(L.verses).sort(), Object.keys(VERSES).sort());

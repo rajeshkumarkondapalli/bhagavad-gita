@@ -97,6 +97,16 @@ export function createParty({ tr, date, day, festivals, redraw, showing }) {
     store.set('inviteKeys', { ...store.get('inviteKeys'), [id]: key });
     return store.get('inviteKeys')?.[id] === key;
   }
+  /** What the server says went wrong, in the reader's language. */
+  function problem(text = '') {
+    const known = [
+      [/^please sign in/, tr('Please sign in with Google first.')], [/^only the organizer/, tr('Only the organizer can do this.')],
+      [/invite-only|personal invite link/, tr('This party is invite-only. Open the personal link the host sent you.')], [/^party not found/, tr('This party does not exist, or it was deleted.')],
+      [/^guest limit/, tr('The guest limit is reached.')], [/^email is/, tr('The email address is not valid.')], [/^url /, tr('The link is not valid.')], [/very busy/, tr('The party is very busy. Please try again.')],
+      [/not set up yet/, tr('Google sign-in is not set up yet.')], [/sign-in was cancelled/, tr('Google sign-in was cancelled.')], [/^(sign-in|Google sign-in)/, tr('Sign-in did not work. Please try again.')],
+    ].find(([sign]) => sign.test(text));
+    return known ? known[1] : tr('That did not work. Check what you entered and try again.');
+  }
   async function api(method, path, body) {
     const headers = { 'Content-Type': 'application/json' };
     const id = path.match(/^\/parties\/([\w-]+)/)?.[1];
@@ -109,7 +119,7 @@ export function createParty({ tr, date, day, festivals, redraw, showing }) {
     } catch { throw new Error(tr('Party Buddy could not be reached. Check your connection and try again.')); }
     if (res.ok) return data;
     if (res.status === 401) setSession(null);
-    throw Object.assign(new Error(data.error), { status: res.status, party: data.party });
+    throw Object.assign(new Error(problem(data.error)), { status: res.status, party: data.party });
   }
   /** One action at a time, with any problem shown to the person. */
   async function run(action) {
@@ -337,10 +347,23 @@ export function createParty({ tr, date, day, festivals, redraw, showing }) {
       `<form class="card form" data-form="guest"><h2>${tr('Add a guest')}</h2><p class="hint">${tr('Each guest gets a private link. They see head counts, never who else is invited.')}</p>${input('f.guest', tr('Name'), { value: P.f.guest, max: 80, required: true, autocomplete: 'off' })}${input('f.contact', tr('Email or phone (optional, only you see it)'), { value: P.f.contact, autocomplete: 'off' })}<button class="btn">${tr('Add and send invite')}</button></form>
       <div class="card form"><label class="switch"><span><b>${tr('Public link')}</b><small>${p.openLink ? tr('Anyone with the party link can see the invitation and answer.') : tr('Invite-only. Guests need the personal link you send them.')}</small></span><input type="checkbox" role="switch" id="public" data-p="public"${p.openLink ? ' checked' : ''}></label>${p.openLink ? `<button class="btn quiet" data-p="share">${tr('Share the public link')}</button>` : ''}</div>`);
   }
-  // The server writes these two itself, so they can be translated. Everything else is a person's own words.
+  // The server writes all but the announcements itself, in English. Those are a person's own words.
   function noteText(n) {
     if (n.type === 'itinerary') return tr('The plan has changed. Check the places and times.');
     if (n.type === 'update') return tr('Party details were updated.');
+    const part = (re) => n.message.match(re) || [];
+    if (n.type === 'created') {
+      const [ok, name, title] = part(/^(.*?) created "(.*)"$/s);
+      if (ok) return tr('{name} created “{title}”', { name, title });
+    }
+    if (n.type === 'photos') {
+      const [ok, name, title] = part(/^(?:New photos shared|(.*?) shared photos): (.*)$/s);
+      if (ok) return name ? tr('{name} shared photos: {title}', { name, title }) : tr('New photos shared: {title}', { title });
+    }
+    if (n.type === 'rsvp') {
+      const [ok, name, what, more = ''] = part(/^(.*) (joined with the open link|is coming|might come|can't make it)( \(\+\d+\))?$/s);
+      if (ok) return { j: tr('{name} joined with the public link', { name }), i: tr('{name} is coming', { name }), m: tr('{name} might come', { name }), c: tr('{name} can’t come', { name }) }[what[0]] + more;
+    }
     return n.message;
   }
   const safe = (n) => `${tr('{n} marked safe', { n: n.ackCount || 0 })}${n.acks?.length ? `: ${n.acks.map((a) => esc(a.name)).join(', ')}` : ''}`;
@@ -518,14 +541,14 @@ export function createParty({ tr, date, day, festivals, redraw, showing }) {
     heading() {
       if (P.page === 'new') return { title: tr('New invitation') };
       if (P.page === 'edit') return { title: tr('Edit invitation'), sub: P.party && esc(P.party.title) };
-      if (P.page === 'party') return { title: esc(P.party?.title || P.locked?.title || 'Party Buddy'), sub: P.party && `${dayOf(starts(P.party))}, ${clock(starts(P.party))}` };
-      return { title: 'Party Buddy', sub: tr('Plan it, share it, celebrate it') };
+      if (P.page === 'party') return { title: esc(P.party?.title || P.locked?.title || tr('Party Buddy')), sub: P.party && `${dayOf(starts(P.party))}, ${clock(starts(P.party))}` };
+      return { title: tr('Party Buddy'), sub: tr('Plan it, share it, celebrate it') };
     },
     /** Opens an address such as /p/abc. Gives back another one if the browser should go there instead. */
     open(hash) {
       const [path, query] = hash.split(/\?(.*)/s), q = new URLSearchParams(query);
       if (path === '/signed-in') {
-        if (q.get('token')) { setSession({ token: q.get('token'), email: q.get('email') || '' }); toast(tr('Signed in as {email}', { email: q.get('email') })); } else toast(q.get('error') === 'Google sign-in is not set up yet' ? tr('Google sign-in is not set up yet.') : q.get('error') || tr('Sign-in did not work. Please try again.'), true);
+        if (q.get('token')) { setSession({ token: q.get('token'), email: q.get('email') || '' }); toast(tr('Signed in as {email}', { email: q.get('email') })); } else toast(q.get('error') ? problem(q.get('error')) : tr('Sign-in did not work. Please try again.'), true);
         Object.assign(P, { hosting: null, party: null, id: null });
         const to = q.get('return') || '/';
         return /^\/(today|muhurat|calendar|\d{4}-\d\d-\d\d)$/.test(to) ? `#${to.slice(1)}` : `#${to.startsWith('/signed-in') ? '/' : to}`;
@@ -551,7 +574,7 @@ export function createParty({ tr, date, day, festivals, redraw, showing }) {
     draw() {
       const at = document.activeElement, { id, selectionStart: a, selectionEnd: b } = at;
       $('view').innerHTML = P.page === 'home' ? homeView() : P.page === 'party' ? partyView() : formView();
-      if (P.page !== 'home') document.title = `${P.party && P.id ? P.party.title : 'Party Buddy'} | howdie.si`;
+      if (P.page !== 'home') document.title = `${P.party && P.id ? P.party.title : tr('Party Buddy')} | howdie.si`;
       const again = id && !at.isConnected && $(id);
       if (again) {
         again.focus({ preventScroll: true });

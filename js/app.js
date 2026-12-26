@@ -228,7 +228,7 @@ addEventListener('appinstalled', () => { document.querySelector('.install')?.rem
 /* ---------- views ---------- */
 /** The two halves of the site, above everything else, with the account they share. */
 const sites = () => `<div class="sites"><div role="tablist" aria-label="${tr('Parts of this site')}">
-    <button role="tab" id="site-party" data-site="party" aria-selected="${state.view === 'party'}">${ICONS.party}<span>Party Buddy</span></button>
+    <button role="tab" id="site-party" data-site="party" aria-selected="${state.view === 'party'}">${ICONS.party}<span>${tr('Party Buddy')}</span></button>
     <button role="tab" id="site-calendar" data-site="calendar" aria-selected="${state.view !== 'party'}">${ICONS.calendar}<span>${tr('Today’s calendar')}</span></button></div>
     <button class="pill round" id="account-btn" aria-label="${email() ? tr('Account, signed in as {email}', { email: esc(email()) }) : tr('Sign in')}">${accountIcon()}</button></div>`;
 const langButton = () => `<button class="pill" id="lang-btn" aria-label="${tr('Change language, now {name}', { name: LANGS[L.code] })}">${ICONS.lang}</button>`;
@@ -329,6 +329,7 @@ const themeColor = () => { document.querySelector('meta[name="theme-color"]').co
 function render() {
   document.documentElement.lang = L.code;
   shown = key(now());
+  $('tabbar').setAttribute('aria-label', tr('Sections'));
   $('tabbar').hidden = state.view === 'party';
   if (state.view === 'party') {
     const focus = document.activeElement?.id;
