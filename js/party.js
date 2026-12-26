@@ -537,6 +537,7 @@ export function createParty({ tr, date, day, festivals, redraw, showing }) {
     route: () => P.route,
     /** The page's own cards start right under the header, except in a party, which has its tabs there. */
     home: () => P.page === 'home',
+    editing: () => P.page === 'edit',
     bare: () => P.page !== 'party' || !P.party,
     heading() {
       if (P.page === 'new') return { title: tr('New invitation') };

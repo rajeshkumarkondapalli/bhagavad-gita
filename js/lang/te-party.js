@@ -173,8 +173,6 @@ export default {
   'Signed in as {email}': '{email} గా సైన్ ఇన్ అయ్యారు',
   'Google sign-in is not set up yet.': 'Google సైన్ ఇన్ ఇంకా సిద్ధం కాలేదు.',
   'Sign-in did not work. Please try again.': 'సైన్ ఇన్ కాలేదు. మళ్లీ ప్రయత్నించండి.',
-  'Parts of this site': 'ఈ సైట్ భాగాలు',
-  'Today’s calendar': 'నేటి క్యాలెండర్',
   'Account, signed in as {email}': 'ఖాతా, {email} గా సైన్ ఇన్ అయ్యారు',
   'Account': 'ఖాతా',
   'Signed in as': 'సైన్ ఇన్ అయిన ఖాతా',

@@ -7,7 +7,7 @@ A static website that works out the date and place in the browser, then shows:
 - the Vedic panchang and the good and bad times for that place
 - a calendar of festivals for any month
 
-It has two tabs. The site opens on **Party Buddy**, which plans parties (invitations, guests, RSVPs, stops, updates and photo links) and lists today’s and the next festivals below them. **Today’s calendar** holds everything above.
+It has four tabs along the bottom. The site opens on the first, **Party Buddy**, which plans parties (invitations, guests, RSVPs, stops, updates and photo links) and lists today’s and the next festivals below them. **Today**, **Muhurat** and **Calendar** hold everything above.
 
 All of it reads in English, Telugu, Tamil, Kannada and Hindi. The language button is at the top right.
 
@@ -87,9 +87,9 @@ The web address and the years shown are at the top of `scripts/build-pages.mjs`.
 | `js/content/` | The worship steps, poems, stories and verses |
 | `js/lang/` | The translations |
 | `js/art.js` | The illustrations |
-| `js/app.js` | The calendar pages, and the switch between the two tabs |
+| `js/app.js` | The calendar pages, and the tabs along the bottom |
 | `js/party.js` | The Party Buddy pages |
-| `js/account.js` | Google sign-in, shared by both tabs |
+| `js/account.js` | Google sign-in, shared by every tab |
 | `api/party.js`, `server/` | The Party Buddy and sign-in API, its storage, and the server for `npm start` |
 | `js/visit.js`, `api/visit.js` | The visit history |
 | `sw.js`, `manifest.webmanifest` | Offline copy and app details |

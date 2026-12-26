@@ -173,8 +173,6 @@ export default {
   'Signed in as {email}': '{email} ಆಗಿ ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ',
   'Google sign-in is not set up yet.': 'Google ಸೈನ್ ಇನ್ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ.',
   'Sign-in did not work. Please try again.': 'ಸೈನ್ ಇನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-  'Parts of this site': 'ಈ ತಾಣದ ಭಾಗಗಳು',
-  'Today’s calendar': 'ಇಂದಿನ ಕ್ಯಾಲೆಂಡರ್',
   'Account, signed in as {email}': 'ಖಾತೆ, {email} ಆಗಿ ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ',
   'Account': 'ಖಾತೆ',
   'Signed in as': 'ಸೈನ್ ಇನ್ ಆದ ಖಾತೆ',

@@ -173,8 +173,6 @@ export default {
   'Signed in as {email}': '{email} से साइन इन हैं',
   'Google sign-in is not set up yet.': 'Google साइन इन अभी तैयार नहीं है।',
   'Sign-in did not work. Please try again.': 'साइन इन नहीं हो सका। फिर कोशिश करें।',
-  'Parts of this site': 'इस साइट के हिस्से',
-  'Today’s calendar': 'आज का कैलेंडर',
   'Account, signed in as {email}': 'खाता, {email} से साइन इन हैं',
   'Account': 'खाता',
   'Signed in as': 'इस खाते से साइन इन हैं',

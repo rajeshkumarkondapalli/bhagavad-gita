@@ -1,4 +1,4 @@
-// Google sign-in, shared by both tabs. The server does the exchange with Google (server/party.js)
+// Google sign-in, shared by every tab. The server does the exchange with Google (server/party.js)
 // and sends the browser back to #/signed-in with a session token, which stays on this device.
 import { $, esc, icon, store } from './util.js';
 
