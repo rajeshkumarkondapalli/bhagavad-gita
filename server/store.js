@@ -5,11 +5,42 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { neon } from '@neondatabase/serverless';
 
+/** Someone else saved the same thing in between. Read it again and repeat the change. */
+export class ConflictError extends Error {}
+
+const SAVED = Symbol('saved'); // the stored text a party was read from
+
+/** Stores give read(key), the stored text or null, and swap(key, old, next), which saves only if the text is still `old`. */
 class BaseStore {
-  getParty(id) { return this.get(`party:${id}`); }
+  async get(key) {
+    const text = await this.read(key);
+    return text === null ? null : JSON.parse(text);
+  }
+
+  async getParty(id) {
+    const text = await this.read(`party:${id}`);
+    return text === null ? null : Object.defineProperty(JSON.parse(text), SAVED, { value: text, writable: true });
+  }
+
+  /** Saves a party. One that was read before is only saved if nobody changed or deleted it since. */
   async putParty(party) {
-    await this.set(`party:${party.id}`, party);
+    const key = `party:${party.id}`;
+    if (party[SAVED] === undefined) await this.set(key, party);
+    else {
+      const text = JSON.stringify(party);
+      if (!await this.swap(key, party[SAVED], text)) throw new ConflictError(`${key} was changed by another request`);
+      party[SAVED] = text;
+    }
     return party;
+  }
+
+  /** Changes a value that two requests may change at once. `change` gets the current value, or null. */
+  async update(key, change) {
+    for (let i = 0; i < 10; i++) {
+      const text = await this.read(key);
+      if (await this.swap(key, text, JSON.stringify(change(text === null ? null : JSON.parse(text))))) return;
+    }
+    throw new ConflictError(`${key} is being changed by too many requests`);
   }
 }
 
@@ -29,10 +60,18 @@ export class FileStore extends BaseStore {
     fs.renameSync(`${this.filePath}.tmp`, this.filePath);
   }
 
-  async get(key) {
+  async read(key) {
     const entry = this.keys[key];
     if (!entry || (entry.expiresAt && entry.expiresAt <= this.now())) return null;
-    return structuredClone(entry.value);
+    return JSON.stringify(entry.value);
+  }
+
+  async swap(key, old, next) {
+    const entry = this.keys[key];
+    if ((entry ? JSON.stringify(entry.value) : null) !== old) return false;
+    this.keys[key] = { value: JSON.parse(next), expiresAt: null };
+    this.flush();
+    return true;
   }
 
   async set(key, value, { ttlSeconds } = {}) {
@@ -71,9 +110,16 @@ export class NeonStore extends BaseStore {
     }
   }
 
-  async get(key) {
+  async read(key) {
     const [row] = await this.run('SELECT value FROM howdie_party_store WHERE key = $1 AND (expires_at IS NULL OR expires_at > now())', [key]);
-    return row ? JSON.parse(row.value) : null;
+    return row ? row.value : null;
+  }
+
+  async swap(key, old, next) {
+    const rows = old === null
+      ? await this.run('INSERT INTO howdie_party_store (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING RETURNING key', [key, next])
+      : await this.run('UPDATE howdie_party_store SET value = $2 WHERE key = $1 AND value = $3 RETURNING key', [key, next, old]);
+    return rows.length > 0;
   }
 
   async set(key, value, { ttlSeconds } = {}) {
@@ -87,6 +133,8 @@ export class NeonStore extends BaseStore {
     await this.run('DELETE FROM howdie_party_store WHERE key = $1', [key]);
   }
 }
+
+const SWAP = "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2]) return 1 end return 0";
 
 /** Upstash Redis, which the separate party-buddy site uses. With its variables set, both sites share the same parties. */
 export class RedisRestStore extends BaseStore {
@@ -107,9 +155,13 @@ export class RedisRestStore extends BaseStore {
     return json.result;
   }
 
-  async get(key) {
-    const raw = await this.command(['GET', key]);
-    return raw ? JSON.parse(raw) : null;
+  read(key) { return this.command(['GET', key]); }
+
+  async swap(key, old, next) {
+    const done = old === null
+      ? await this.command(['SET', key, next, 'NX'])
+      : await this.command(['EVAL', SWAP, '1', key, old, next]);
+    return Boolean(done);
   }
 
   async set(key, value, { ttlSeconds } = {}) {

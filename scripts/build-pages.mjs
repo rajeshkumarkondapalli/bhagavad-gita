@@ -8,7 +8,7 @@ import { RELIGIONS, yearEvents } from '../js/festivals.js';
 import { draw, paint } from '../js/art.js';
 import { LANGS, DEFAULT_LANG, loadLang } from '../js/lang/index.js';
 
-const SITE = 'https://howdie.si/';
+const SITE = 'https://www.howdie.si/'; // howdie.si redirects here
 const YEARS = [2026, 2027, 2028, 2029, 2030];
 const LOOKED_UP = '2027'; // the next year in the table is the one people look up now
 const DELHI = { lat: 28.6139, lon: 77.209, tz: 'Asia/Kolkata' };

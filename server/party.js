@@ -1,9 +1,11 @@
 // The Party Buddy API: parties, invites, RSVPs, updates, photo links and Google sign-in.
 import crypto from 'node:crypto';
 import { buildCalendar } from './ics.js';
+import { ConflictError } from './store.js';
 import * as v from './validation.js';
 
 const MAX_BODY = 100 * 1024;
+const MAX_TRIES = 10; // when guests change the same party at the same moment
 const MAX_STOPS = 20;
 const MAX_INVITES = 500;
 const RSVP_STATUSES = ['yes', 'maybe', 'no'];
@@ -388,8 +390,7 @@ function createApp({ store, env = process.env, fetchImpl = globalThis.fetch, now
       };
       notify(party, { type: 'created', message: `${party.hostName} created "${party.title}"` });
       await store.putParty(party);
-      const index = (await store.get(`organizer:${email}`)) || [];
-      await store.set(`organizer:${email}`, [...index, party.id]);
+      await store.update(`organizer:${email}`, (ids) => [...(ids || []), party.id]);
       return [201, organizerView(party)];
     }],
 
@@ -435,9 +436,7 @@ function createApp({ store, env = process.env, fetchImpl = globalThis.fetch, now
       const party = await loadParty(id);
       await requireOrganizer(req, party);
       await store.del(`party:${party.id}`);
-      const key = `organizer:${party.organizerEmail}`;
-      const index = (await store.get(key)) || [];
-      await store.set(key, index.filter((pid) => pid !== party.id));
+      await store.update(`organizer:${party.organizerEmail}`, (ids) => (ids || []).filter((pid) => pid !== party.id));
       return [204, null];
     }],
 
@@ -473,6 +472,10 @@ function createApp({ store, env = process.env, fetchImpl = globalThis.fetch, now
       const email = await sessionEmail(req);
       const existing = email && activeInvites(party).find((i) => i.accountEmail === email);
       if (existing) return [200, { key: existing.key }];
+      // Trying again after the answer did not get through must not add the same guest twice.
+      const key = req.headers['x-invite-key'];
+      const joined = key && activeInvites(party).find((i) => safeEqual(i.key, key));
+      if (joined) return [200, { key: joined.key }];
       const name = v.str(body.name, 'name', { required: !email, max: 80 }) || (email ? email.split('@')[0] : '');
       const invite = addInvite(party, { name, selfJoined: true, contact: email || '', accountEmail: email || undefined });
       notify(party, { type: 'rsvp', organizerOnly: true, message: `${name} joined with the open link` });
@@ -650,6 +653,17 @@ function createApp({ store, env = process.env, fetchImpl = globalThis.fetch, now
     res.end(isText ? payload : JSON.stringify(payload));
   }
 
+  // A party is read, changed and saved whole. If someone else saved it in between, nothing was written, so do it all again.
+  async function withRetries(action) {
+    for (let i = 1; ; i++) {
+      try { return await action(); } catch (err) {
+        if (!(err instanceof ConflictError)) throw err;
+        if (i === MAX_TRIES) throw httpError(503, 'the party is very busy – please try again');
+        await new Promise((r) => { setTimeout(r, Math.random() * 40 * i); });
+      }
+    }
+  }
+
   return async function handle(req, res) {
     const url = new URL(req.url, 'http://localhost');
     const { pathname } = url;
@@ -661,7 +675,7 @@ function createApp({ store, env = process.env, fetchImpl = globalThis.fetch, now
         pathMatched = true;
         if (method !== req.method) continue;
         const body = ['POST', 'PUT'].includes(req.method) ? await readBody(req) : {};
-        const [status, payload, headers] = await handler(req, m.slice(1), body, url);
+        const [status, payload, headers] = await withRetries(() => handler(req, m.slice(1), body, url));
         return send(res, status, payload, headers);
       }
       throw httpError(pathMatched ? 405 : 404, pathMatched ? 'method not allowed' : 'not found');
