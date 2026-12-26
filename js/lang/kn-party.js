@@ -170,7 +170,6 @@ export default {
   'Party deleted': 'ಸಮಾರಂಭ ಅಳಿಸಲಾಗಿದೆ',
   'New invitation': 'ಹೊಸ ಆಹ್ವಾನ',
   'Edit invitation': 'ಆಹ್ವಾನ ತಿದ್ದಿ',
-  'Plan it, share it, celebrate it': 'ಯೋಜಿಸಿ, ಹಂಚಿಕೊಳ್ಳಿ, ಸಂಭ್ರಮಿಸಿ',
   'Signed in as {email}': '{email} ಆಗಿ ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ',
   'Google sign-in is not set up yet.': 'Google ಸೈನ್ ಇನ್ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ.',
   'Sign-in did not work. Please try again.': 'ಸೈನ್ ಇನ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
