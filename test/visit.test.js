@@ -36,6 +36,12 @@ test('the first visit creates the table, and an unknown place is left empty', as
   assert.deepEqual(queries[2].params, ['https://howdie.si/', null, null, null, null, null]);
 });
 
+test('a party address is saved without the guest key or sign-in it may hold', async (t) => {
+  const queries = database(t);
+  await visit('https://howdie.si/#/p/abc?k=secret');
+  assert.equal(queries[0].params[0], 'https://howdie.si/');
+});
+
 test('requests from elsewhere and previews are not saved', async (t) => {
   const queries = database(t);
   assert.equal((await visit('https://howdie.si/', { origin: 'https://other.example' })).status, 403);

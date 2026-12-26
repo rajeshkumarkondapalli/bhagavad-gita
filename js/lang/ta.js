@@ -1,9 +1,11 @@
 // Tamil. English text is the key; anything missing here shows in English.
 import festivals from './ta-festivals.js';
+import party from './ta-party.js';
 
 export default {
   festivals,
   words: {
+    ...party,
     'Today': 'இன்று',
     'Tomorrow': 'நாளை',
     'In {n} days': '{n} நாட்களில்',

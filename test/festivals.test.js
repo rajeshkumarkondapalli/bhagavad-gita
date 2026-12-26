@@ -111,7 +111,7 @@ test('every language covers the whole site', async () => {
   const { LANGS, DEFAULT_LANG } = await import('../js/lang/index.js');
   assert.deepEqual([DEFAULT_LANG, ...Object.keys(LANGS)], ['en', 'en', 'te', 'ta', 'kn', 'hi']);
   const lists = { star: P.NAKSHATRA, yoga: P.YOGA, sign: P.RASHI, month: P.MASA, weekday: P.VARA, season: P.RITU, year: P.SAMVATSARA, tithi: P.TITHI, karana: [...P.KARANA, ...P.KARANA_FIXED], planet: P.PLANETS };
-  const source = ['js/app.js', 'scripts/build-pages.mjs'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
+  const source = ['js/app.js', 'js/party.js', 'js/account.js', 'scripts/build-pages.mjs'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
   const used = [...source.matchAll(/\btr\('((?:[^'\\]|\\.)+)'/g)].map((m) => m[1]);
   assert.ok(used.length > 80);
   const script = { te: /[\u0c00-\u0c7f]/, ta: /[\u0b80-\u0bff]/, kn: /[\u0c80-\u0cff]/, hi: /[\u0900-\u097f]/ };

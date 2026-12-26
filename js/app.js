@@ -3,10 +3,10 @@ import { RELIGIONS, dayEvents, yearEvents, upcoming, windowOf } from './festival
 import { LANGS, DEFAULT_LANG, loadLang } from './lang/index.js';
 import { draw, moonIcon, paint } from './art.js';
 import { ZONES } from './zones.js';
+import { $, esc, icon, store } from './util.js';
+import { accountIcon, email, openAccount, startAccount } from './account.js';
+import { createParty } from './party.js';
 
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
   pin: icon('<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>'),
   lang: icon('<path d="M3 6h11M8.500 3.500V6M12 6c-1 4-4 7.500-8.500 9.500M5.500 9.500c1.500 2.800 4 5 7 6M12 20.500l4.500-10 4.500 10M13.600 17h5.800"/>'),
@@ -14,11 +14,8 @@ const ICONS = {
   left: icon('<path d="M15 5l-7 7 7 7"/>'), right: icon('<path d="M9 5l7 7-7 7"/>'),
   today: icon('<path d="M12 3c3.500 3.800 4.500 5.600 4.500 7.500a4.500 4.500 0 0 1-9 0C7.500 8.600 8.500 6.800 12 3z"/><path d="M3 17h18c-1 2.800-4 4-9 4s-8-1.200-9-4z"/>'),
   muhurat: icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>'),
+  party: icon('<path d="M4 20.500l4.500-12 7.500 7.500zM13 7c1-1.500.8-3-.2-4M17 11c1.500-1 3-.8 4 .2M15.500 8.500L20 4M19 15.500h.01M8 4h.01"/>'),
   calendar: icon('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
-};
-const store = {
-  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: nothing to keep */ } },
 };
 
 /* ---------- language ---------- */
@@ -88,15 +85,37 @@ function setPlace(place) {
 
 /* ---------- state ---------- */
 const VIEWS = ['today', 'muhurat', 'calendar'];
-const state = { place: store.get('place') || guessPlace(), date: null, view: 'today', religion: null, event: 0, section: 'puja', night: null, month: null, filter: null };
+const state = { place: store.get('place') || guessPlace(), date: null, view: 'party', religion: null, event: 0, section: 'puja', night: null, month: null, filter: null };
 const now = () => civil(Date.now(), state.place.tz);
 state.date = now();
 function readHash() {
-  const h = location.hash.slice(1);
+  const h = location.hash.slice(1) || '/'; // the site opens on Party Buddy, with the festivals below it
+  if (h.startsWith('/')) { // Party Buddy, or the way back from Google
+    const next = party.open(h);
+    if (!next) { state.view = 'party'; return; }
+    history.replaceState(null, '', next);
+    return readHash();
+  }
   if (VIEWS.includes(h)) state.view = h;
   else if (/^\d{4}-\d{2}-\d{2}$/.test(h) && key(fromKey(h)) === h && !Number.isNaN(Date.parse(h))) { state.view = 'today'; pick(fromKey(h)); }
 }
 function pick(date) { state.date = date; state.religion = null; state.event = 0; state.night = null; }
+
+/* ---------- party buddy ---------- */
+const party = createParty({
+  tr: (text, values) => tr(text, values),
+  date: (d, o) => L.date(d, o),
+  day: () => state.date,
+  // Two columns under the parties: today's festivals, then the next ones. Each opens in the calendar.
+  festivals: () => {
+    const today = now(), events = dayEvents(today, state.place).flatMap((g) => g.events);
+    const list = events.some((e) => !e.daily) ? events.filter((e) => !e.daily) : events;
+    return [`<section><h2 class="head">${tr('Festivals on this day')}<small>${D(today, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h2><div class="list">${list.map((e) => eventRow({ ...e, date: key(today) })).join('')}</div></section>`,
+      `<section><h2 class="head">${tr('Coming up')}</h2><div class="list">${upcoming(today, state.place, 5).map(eventRow).join('')}</div></section>`];
+  },
+  redraw: () => { if (state.view === 'party') render(); },
+  showing: () => state.view === 'party',
+});
 
 /* ---------- formats ---------- */
 const opts = (o) => ({ timeZone: state.place.tz, ...o });
@@ -207,13 +226,24 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installProm
 addEventListener('appinstalled', () => { document.querySelector('.install')?.remove(); });
 
 /* ---------- views ---------- */
+/** The two halves of the site, above everything else, with the account they share. */
+const sites = () => `<div class="sites"><div role="tablist" aria-label="${tr('Parts of this site')}">
+    <button role="tab" id="site-party" data-site="party" aria-selected="${state.view === 'party'}">${ICONS.party}<span>Party Buddy</span></button>
+    <button role="tab" id="site-calendar" data-site="calendar" aria-selected="${state.view !== 'party'}">${ICONS.calendar}<span>${tr('Today’s calendar')}</span></button></div>
+    <button class="pill round" id="account-btn" aria-label="${email() ? tr('Account, signed in as {email}', { email: esc(email()) }) : tr('Sign in')}">${accountIcon()}</button></div>`;
+const langButton = () => `<button class="pill" id="lang-btn" aria-label="${tr('Change language, now {name}', { name: LANGS[L.code] })}">${ICONS.lang}</button>`;
+function partyHeader() {
+  const { title, sub } = party.heading();
+  $('top').innerHTML = `<div class="field"><div class="wrap">${sites()}<div class="bar"><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${langButton()}</div></div></div>`;
+  $('top').firstChild.style.paddingBottom = party.bare() ? '38px' : '';
+}
 function header() {
   const start = addDays(state.date, -3), today = key(now());
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const big = new Set([...new Set(days.map((d) => d.y))].flatMap((y) => yearEvents(y, state.place)).filter((e) => !e.minor).map((e) => e.date));
-  $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar"><div><h1><span class="sr">${tr('Festivals and panchang for')} </span>${D(state.date, { weekday: 'long' })}</h1><p class="sub">${D(state.date, { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+  $('top').innerHTML = `<div class="field"><div class="wrap">${sites()}<div class="bar"><div><h1><span class="sr">${tr('Festivals and panchang for')} </span>${D(state.date, { weekday: 'long' })}</h1><p class="sub">${D(state.date, { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
     ${key(state.date) === today ? '' : `<button class="pill" id="go-today">${tr('Today')}</button>`}
-    <button class="pill" id="lang-btn" aria-label="${tr('Change language, now {name}', { name: LANGS[L.code] })}">${ICONS.lang}</button>
+    ${langButton()}
     <button class="pill" id="place-btn" aria-label="${tr('Change place, now {place}', { place: placeName() })}">${ICONS.pin}<span>${placeName()}</span></button></div>
     <div class="week"><button class="step" id="prev-day" aria-label="${tr('Previous day')}">${ICONS.left}</button>${days.map((d) => { const k = key(d); return `<button data-day="${k}" class="${k === key(state.date) ? 'on' : ''} ${k === today ? 'cur' : ''} ${big.has(k) ? 'has' : ''}" aria-label="${D(d, { weekday: 'long', day: 'numeric', month: 'long' })}${big.has(k) ? `, ${tr('festival')}` : ''}"${k === key(state.date) ? ' aria-current="date"' : ''}>${D(d, { weekday: 'short' })}<b>${d.d}</b><i></i></button>`; }).join('')}<button class="step" id="next-day" aria-label="${tr('Next day')}">${ICONS.right}</button></div></div></div>`;
 }
@@ -295,8 +325,22 @@ const about = () => `<div class="about"><p>${tr('Times are worked out from the p
 
 /* ---------- render ---------- */
 let shown = '';
+const themeColor = () => { document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--a').trim(); };
 function render() {
   document.documentElement.lang = L.code;
+  shown = key(now());
+  $('tabbar').hidden = state.view === 'party';
+  if (state.view === 'party') {
+    const focus = document.activeElement?.id;
+    document.documentElement.style.cssText = paint(['#c2356b', '#7a3fb0']);
+    partyHeader();
+    document.title = tr('Today’s Panchang and Festivals: Tithi, Rahu Kaal, Shubh Muhurat');
+    party.draw();
+    if (party.home()) askPlace();
+    if (focus && document.activeElement?.id !== focus) $(focus)?.focus({ preventScroll: true });
+    return themeColor();
+  }
+  state.last = state.view;
   document.title = tr('Today’s Panchang and Festivals: Tithi, Rahu Kaal, Shubh Muhurat');
   const focus = document.activeElement?.id;
   $('view').innerHTML = state.view === 'today' ? todayView() : state.view === 'muhurat' ? muhuratView() : calendarView();
@@ -312,8 +356,8 @@ function render() {
     row.scrollLeft = x.offsetLeft - row.offsetLeft - (row.clientWidth - x.clientWidth) / 2;
   }
   if (focus) $(focus)?.focus({ preventScroll: true });
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--a').trim();
-  shown = key(now());
+  themeColor();
+  askPlace();
 }
 function go(view) {
   state.view = view;
@@ -321,6 +365,14 @@ function go(view) {
   history.replaceState(null, '', `#${view}`);
   render();
   scrollTo(0, 0);
+}
+
+/** Asks for the location once, and only when festivals or the calendar are showing: guests who open an invite are not asked. */
+let asked = false;
+function askPlace() {
+  if (asked) return;
+  asked = true;
+  if (!store.get('place')) locate().then(setPlace).catch(() => { /* keep the time zone guess */ });
 }
 
 /* ---------- events ---------- */
@@ -332,6 +384,12 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b || b.closest('dialog')) return;
   const d = b.dataset;
+  if (d.site) {
+    if (d.site === 'calendar') { if (state.view === 'party') go(state.last || 'today'); }
+    else if (state.view !== 'party') location.hash = party.route();
+    return;
+  }
+  if (b.id === 'account-btn') return openAccount(tr);
   if (d.view) return go(d.view);
   if (d.go) {
     pick(fromKey(d.go));
@@ -367,7 +425,7 @@ document.addEventListener('keydown', (e) => { // arrow keys move along a row of 
   next.focus();
   next.click();
 });
-addEventListener('hashchange', () => { readHash(); render(); });
+addEventListener('hashchange', () => { readHash(); render(); if (state.view === 'party') scrollTo(0, 0); });
 
 /* ---------- place sheet ---------- */
 const starts = (x, q) => x.find.startsWith(q) || L.place(x.name).startsWith(q); // typed in either script
@@ -429,9 +487,9 @@ $('langs').addEventListener('click', (e) => { if (e.target === $('langs')) $('la
 /* ---------- start ---------- */
 if ('serviceWorker' in navigator && !embedded) navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Offline copy unavailable', err));
 await startLang();
+startAccount(() => { party.signedOut(); render(); });
 readHash();
 render();
-if (!store.get('place')) locate().then(setPlace).catch(() => { /* keep the time zone guess */ });
 setInterval(() => {
   const today = key(now());
   if (shown !== today) { if (key(state.date) === shown) pick(now()); render(); return; }

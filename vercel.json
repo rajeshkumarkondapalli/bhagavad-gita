@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/auth/(.*)", "destination": "/api/party" },
+    { "source": "/api/me", "destination": "/api/party" },
+    { "source": "/api/me/(.*)", "destination": "/api/party" },
+    { "source": "/api/parties", "destination": "/api/party" },
+    { "source": "/api/parties/(.*)", "destination": "/api/party" }
+  ]
+}

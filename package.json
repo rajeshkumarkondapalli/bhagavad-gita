@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node --test",
     "pages": "node scripts/build-pages.mjs",
-    "start": "python3 -m http.server 8080"
+    "start": "node server/dev.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2"

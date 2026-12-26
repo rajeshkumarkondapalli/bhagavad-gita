@@ -25,6 +25,7 @@ function decode(text) {
 function pageUrl(text, host) {
   if (text.length > MAX_URL || !URL.canParse(text)) return null;
   const url = new URL(text);
+  if (url.hash.startsWith('#/')) url.hash = ''; // party addresses can hold a guest's key or a sign-in
   return /^https?:$/.test(url.protocol) && url.host === host ? url.href : null;
 }
 

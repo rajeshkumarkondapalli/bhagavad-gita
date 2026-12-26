@@ -1,9 +1,11 @@
 // Hindi. English text is the key; anything missing here shows in English.
 import festivals from './hi-festivals.js';
+import party from './hi-party.js';
 
 export default {
   festivals,
   words: {
+    ...party,
     'Today': 'आज',
     'Tomorrow': 'कल',
     'In {n} days': '{n} दिन में',

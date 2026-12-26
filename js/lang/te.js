@@ -1,9 +1,11 @@
 // Telugu. English text is the key; anything missing here shows in English.
 import festivals from './te-festivals.js';
+import party from './te-party.js';
 
 export default {
   festivals,
   words: {
+    ...party,
     'Today': 'ఈ రోజు',
     'Tomorrow': 'రేపు',
     'In {n} days': '{n} రోజుల్లో',

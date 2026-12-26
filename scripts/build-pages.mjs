@@ -92,7 +92,7 @@ ${switcher(lang, id, base)}
 </div><div class="col">
 ${dates}
 <section class="card"><h2>${tr('A poem')}</h2><div class="poem">${c.poem.split('\n').map((s) => `<span>${s}</span>`).join('')}</div>${v ? `<div class="verse"><h3>${tr('A traditional verse')}</h3><p class="orig"${v.rtl ? ' dir="rtl"' : ''}>${v.text}</p>${v.latin ? `<p class="latin">${v.latin}</p>` : ''}${v.meaning ? `<p class="mean">${v.meaning}</p>` : ''}<p class="src">${v.source}</p></div>` : ''}</section>
-<a class="cta" href="${home(base)}${yearly ? `#${next.date}` : ''}">${tr(yearly ? 'Good and bad times for that day' : 'Today’s panchang for your city')}</a>
+<a class="cta" href="${home(base)}#${yearly ? next.date : 'today'}">${tr(yearly ? 'Good and bad times for that day' : 'Today’s panchang for your city')}</a>
 ${near.length ? `<section><h2 class="head">${tr('More {faith} days', { faith })}</h2><div class="links">${near.map((x) => `<a href="../${x.id}/">${x.c.t}</a>`).join('')}</div></section>` : ''}
 </div></div></main>
 <script type="module" src="${base}js/visit.js"></script>

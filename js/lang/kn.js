@@ -1,9 +1,11 @@
 // Kannada. English text is the key; anything missing here shows in English.
 import festivals from './kn-festivals.js';
+import party from './kn-party.js';
 
 export default {
   festivals,
   words: {
+    ...party,
     'Today': 'ಇಂದು',
     'Tomorrow': 'ನಾಳೆ',
     'In {n} days': '{n} ದಿನಗಳಲ್ಲಿ',

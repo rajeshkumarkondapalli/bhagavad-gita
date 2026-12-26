@@ -7,19 +7,21 @@ A static website that works out the date and place in the browser, then shows:
 - the Vedic panchang and the good and bad times for that place
 - a calendar of festivals for any month
 
+It has two tabs. The site opens on **Party Buddy**, which plans parties (invitations, guests, RSVPs, stops, updates and photo links) and lists today’s and the next festivals below them. **Today’s calendar** holds everything above.
+
 All of it reads in English, Telugu, Tamil, Kannada and Hindi. The language button is at the top right.
 
-The pages need no build step or API key. The place used for the timings comes from the browser’s location if allowed, else from its time zone, or from the city search. It never leaves the browser. Each page visit is recorded separately, as described under “Visit history”.
+The pages need no build step. The calendar needs no API key or account. The place used for the timings comes from the browser’s location if allowed, else from its time zone, or from the city search. It never leaves the browser. Each page visit is recorded separately, as described under “Visit history”.
 
 ## Run it
 
 ```
+npm install   # once
 npm start     # then open http://localhost:8080
-npm install   # once, for the tests
 npm test      # Node 20 or later
 ```
 
-The site is published on Vercel. Any static host can serve the pages, but visits are only recorded on Vercel. Browsers give the visitor’s location only over HTTPS.
+The site is published on Vercel. Any static host can serve the calendar, but Party Buddy, sign-in and the visit history need Vercel. On your computer, parties are kept in `.data/party.json`. Browsers give the visitor’s location only over HTTPS.
 
 ## Visit history
 
@@ -28,13 +30,33 @@ Each time a page opens, `js/visit.js` calls `api/visit.js`, a Vercel function th
 | Column | What it holds |
 | --- | --- |
 | `visited_at` | Date and time, with time zone |
-| `url` | The full page address |
+| `url` | The full page address. For Party Buddy, without the part after `#`, which can hold a guest’s key |
 | `city`, `region`, `country` | Approximate place, worked out by Vercel from the network address. Country and region are ISO codes, such as `IN` and `TG` |
 | `latitude`, `longitude` | Approximate position of that place |
 
 The network address, the browser’s own location and any visitor id are not kept. Nothing on the site shows or returns this data. Visits made offline and visits to preview deployments are not recorded.
 
 The function needs `DATABASE_URL`, which Vercel sets when the Neon database is connected to the project. Without it the site still works, and the function logs an error.
+
+## Party Buddy
+
+It comes from the separate `party-buddy` repository, with its Flutter app rewritten as part of this site.
+
+- **Organizers** sign in with Google, then create a party, add guests, send updates and emergency alerts, and can delete the party.
+- **Guests** never need an account. Each gets a private link (`/#/p/<id>?k=<key>`), or uses the public link if the organizer leaves it on. They see head counts, never who else is invited.
+- Updates and alerts arrive by checking every 15 seconds, so they only reach people who have the party open.
+
+`vercel.json` sends `/api/auth`, `/api/me` and `/api/parties` to `api/party.js`. Parties and sign-ins are kept in the `howdie_party_store` table in the same Neon database as the visits, made on first use. If `KV_REST_API_URL` and `KV_REST_API_TOKEN` are set, Upstash Redis is used instead. Use the same values as the `party-buddy` site to share its parties.
+
+### Turn on Google sign-in
+
+Until this is done, the sign-in button says that it is not set up yet, and no one can create a party.
+
+1. In [Google Cloud Console](https://console.cloud.google.com), set up the OAuth consent screen (External), then publish it or add your test users.
+2. Under Credentials, create an OAuth client ID of type *Web application* with the redirect URI `https://www.howdie.si/api/auth/callback/google`. It must match exactly.
+3. In Vercel, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `APP_URL=https://www.howdie.si`, then redeploy.
+
+Google only returns to that address, so sign-in does not work on preview deployments. To try it on your computer, add `http://localhost:8080/api/auth/callback/google` as another redirect URI and set the first two variables before `npm start`.
 
 ## Install it as an app
 
@@ -46,9 +68,9 @@ A new file must also be listed in `sw.js`, which keeps the offline copy. A test 
 
 English is the default, and the choice is remembered on the device. A link can set it too: `/?lang=te`.
 
-The English text is the key. `js/lang/te.js`, `ta.js`, `kn.js` and `hi.js` hold the words, panchang terms, dates, city names and verses, and the `-festivals.js` file beside each one holds the worship, poems and stories. A phrase with no translation shows in English, and a test lists what is missing.
+The English text is the key. `js/lang/te.js`, `ta.js`, `kn.js` and `hi.js` hold the words, panchang terms, dates, city names and verses. Beside each one, the `-festivals.js` file holds the worship, poems and stories, and the `-party.js` file holds the words for Party Buddy. A phrase with no translation shows in English, and a test lists what is missing.
 
-After changing any English text, change it in these files too, then run `npm run pages`. To add a language, add its two files, then list them in `js/lang/index.js` and `sw.js`.
+After changing any English text, change it in these files too, then run `npm run pages`. To add a language, add its three files, then list them in `js/lang/index.js` and `sw.js`.
 
 ## Search engines
 
@@ -65,7 +87,10 @@ The web address and the years shown are at the top of `scripts/build-pages.mjs`.
 | `js/content/` | The worship steps, poems, stories and verses |
 | `js/lang/` | The translations |
 | `js/art.js` | The illustrations |
-| `js/app.js` | The pages |
+| `js/app.js` | The calendar pages, and the switch between the two tabs |
+| `js/party.js` | The Party Buddy pages |
+| `js/account.js` | Google sign-in, shared by both tabs |
+| `api/party.js`, `server/` | The Party Buddy and sign-in API, its storage, and the server for `npm start` |
 | `js/visit.js`, `api/visit.js` | The visit history |
 | `sw.js`, `manifest.webmanifest` | Offline copy and app details |
 | `data/cities.json` | Cities for the search |
