@@ -6,7 +6,7 @@ const place = { 'x-vercel-ip-city': 'S%C3%A3o%20Paulo', 'x-vercel-ip-country': '
 const visit = (url, headers = {}) => POST(new Request('https://www.utsavday.com/api/visit', { method: 'POST', body: url, headers: { host: 'www.utsavday.com', origin: 'https://www.utsavday.com', ...headers } }));
 
 // Stands in for Neon's HTTP endpoint and notes each query.
-function database(t, { table = true, down = false, stuck = false } = {}) {
+function database(t, { table = true, down = false } = {}) {
   const queries = [];
   process.env.DATABASE_URL = 'postgresql://user:secret@ep-test.neon.tech/db';
   t.after(() => { delete process.env.DATABASE_URL; delete process.env.VERCEL_ENV; });
@@ -15,9 +15,8 @@ function database(t, { table = true, down = false, stuck = false } = {}) {
     const { query, params } = JSON.parse(body);
     queries.push({ query, params });
     if (down) return Response.json({ message: 'unavailable', code: '57P03' }, { status: 400 });
-    if (stuck && query.startsWith('ALTER')) return Response.json({ message: 'lock timeout', code: '55P03' }, { status: 400 });
     if (query.startsWith('CREATE')) table = true;
-    else if (!table && !query.startsWith('ALTER')) return Response.json({ message: 'no such table', code: '42P01' }, { status: 400 });
+    else if (!table) return Response.json({ message: 'no such table', code: '42P01' }, { status: 400 });
     return Response.json({ fields: [], rows: [], rowCount: 1, command: 'INSERT', rowAsArray: false });
   });
   return queries;
@@ -33,14 +32,8 @@ test('a visit is saved with its address and place', async (t) => {
 test('the first visit creates the table, and an unknown place is left empty', async (t) => {
   const queries = database(t, { table: false });
   assert.equal((await visit('https://www.utsavday.com/')).status, 204);
-  assert.deepEqual(queries.map((q) => q.query.split(' ')[0]), ['INSERT', 'ALTER', 'CREATE', 'INSERT']);
-  assert.deepEqual(queries[3].params, ['https://www.utsavday.com/', null, null, null, null, null]);
-});
-
-test('visits under the earlier table name are kept, never hidden by a new empty table', async (t) => {
-  const queries = database(t, { table: false, stuck: true });
-  assert.equal((await visit('https://www.utsavday.com/')).status, 500);
-  assert.deepEqual(queries.map((q) => q.query.split(' ')[0]), ['INSERT', 'ALTER']);
+  assert.deepEqual(queries.map((q) => q.query.split(' ')[0]), ['INSERT', 'CREATE', 'INSERT']);
+  assert.deepEqual(queries[2].params, ['https://www.utsavday.com/', null, null, null, null, null]);
 });
 
 test('a party address is saved without the guest key or sign-in it may hold', async (t) => {

@@ -506,7 +506,7 @@ test('NeonStore creates its table, keeps key order and expires sign-ins', async 
     const { query, params } = JSON.parse(body);
     queries.push(query.split(/\s/)[0]);
     let rows = [];
-    if (query.startsWith('ALTER')) { /* no earlier table */ } else if (query.startsWith('CREATE')) table = new Map();
+    if (query.startsWith('CREATE')) table = new Map();
     else if (!table) return Response.json({ message: 'no such table', code: '42P01' }, { status: 400 });
     else if (query.includes('DO NOTHING')) { if (!table.has(params[0])) { table.set(params[0], [...params, null]); rows = [['k']]; } }
     else if (query.startsWith('INSERT')) table.set(params[0], params);
@@ -517,7 +517,7 @@ test('NeonStore creates its table, keeps key order and expires sign-ins', async 
   });
   const store = new NeonStore('postgresql://user:secret@ep-test.neon.tech/db');
   assert.equal(await store.get('party:x'), null);
-  assert.deepEqual(queries, ['SELECT', 'ALTER', 'CREATE', 'SELECT']);
+  assert.deepEqual(queries, ['SELECT', 'CREATE', 'SELECT']);
   await store.putParty({ id: 'x', z: 1, a: '\u0000' });
   assert.equal(JSON.stringify(await store.getParty('x')), '{"id":"x","z":1,"a":"\\u0000"}');
   assert.equal(table.get('party:x')[2], null);

@@ -1,7 +1,6 @@
 // Records one page visit in Neon. Write only: nothing here reads the visits back.
 // The place is the approximate one Vercel works out from the network address. The address itself is not kept.
 import { neon } from '@neondatabase/serverless';
-import { makeTable } from '../server/table.js';
 
 const TABLE = `CREATE TABLE IF NOT EXISTS utsavday_visits (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -35,7 +34,8 @@ async function save(sql, values) {
     await sql.query(INSERT, values);
   } catch (err) {
     if (err.code !== '42P01') throw err; // 42P01: the table is not there yet
-    await makeTable(sql, 'utsavday_visits', 'howdie_visits', TABLE);
+    // Two first visits at once can both try to create it. The loser's error does not matter if the insert then works.
+    await sql.query(TABLE).catch((e) => console.warn('Could not create utsavday_visits', e.message));
     await sql.query(INSERT, values);
   }
 }

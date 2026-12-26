@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { neon } from '@neondatabase/serverless';
-import { makeTable } from './table.js';
 
 /** Someone else saved the same thing in between. Read it again and repeat the change. */
 export class ConflictError extends Error {}
@@ -105,7 +104,8 @@ export class NeonStore extends BaseStore {
       return await this.sql.query(query, values);
     } catch (err) {
       if (err.code !== '42P01') throw err; // 42P01: the table is not there yet
-      await makeTable(this.sql, 'utsavday_party_store', 'howdie_party_store', TABLE);
+      // Two first requests at once can both try to create it. The loser's error does not matter if the query then works.
+      await this.sql.query(TABLE).catch((e) => console.warn('Could not create utsavday_party_store', e.message));
       return this.sql.query(query, values);
     }
   }
