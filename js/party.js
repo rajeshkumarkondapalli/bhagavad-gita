@@ -253,25 +253,30 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   }
 
   /* ---------- create and edit ---------- */
+  const draftKey = () => (P.page === 'edit' ? `partyDraft:${P.id}` : 'partyDraft');
+  /** What was typed before going to Google to sign in, once. */
+  function savedDraft() {
+    const saved = sessionStorage.getItem(draftKey());
+    sessionStorage.removeItem(draftKey());
+    return saved && JSON.parse(saved);
+  }
+  addEventListener('beforesignin', () => { if (['new', 'edit'].includes(P.page) && P.draft) sessionStorage.setItem(draftKey(), JSON.stringify(P.draft)); });
   function newDraft() {
-    const saved = sessionStorage.getItem('partyDraft'); // written before the sign-in, see below
-    if (saved) { sessionStorage.removeItem('partyDraft'); return JSON.parse(saved); }
     // A coming day picked in the calendar is the first guess for the date, else a week from now.
     const picked = day(), now = new Date();
     let start = new Date(picked.y, picked.m - 1, picked.d, 19);
     if (start.toDateString() === now.toDateString() || start < now) start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, 19);
     return { title: '', hostName: store.get('myName') || '', description: '', dressCode: '', theme: 'confetti', stops: [{ name: '', address: '', notes: '', start: field(start), end: field(new Date(+start + 7200000)) }] };
   }
-  addEventListener('beforesignin', () => { if (P.page === 'new' && P.draft) sessionStorage.setItem('partyDraft', JSON.stringify(P.draft)); });
   const editDraft = (p) => ({ title: p.title, hostName: p.hostName, description: p.description, dressCode: p.dressCode, theme: p.theme, stops: p.stops.map((s) => ({ ...s, start: field(new Date(s.start)), end: field(new Date(s.end)) })) });
   function formView() {
     if (P.page === 'edit') {
       if (!P.party) return waiting();
       if (!P.party.isOrganizer) return page(`<p class="card">${tr('Only the organizer can change this party.')}</p>`);
-      P.draft ||= editDraft(P.party);
+      P.draft ||= savedDraft() || editDraft(P.party);
     } else {
       if (!token()) return page(`<div class="card form"><h2>${tr('Create an invitation')}</h2><p>${tr('Sign in with Google to create your party. Guests never need an account.')}</p><button class="btn" data-p="signin">${tr('Sign in')}</button></div>`);
-      P.draft ||= newDraft();
+      P.draft ||= savedDraft() || newDraft();
     }
     const d = P.draft;
     return `<form data-form="save">${page(`
