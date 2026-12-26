@@ -25,7 +25,7 @@ The site is published on Vercel. Any static host can serve the calendar, but par
 
 ## Visit history
 
-Each time a page opens, `js/visit.js` calls `api/visit.js`, a Vercel function that adds a row to the `howdie_visits` table in Neon. It makes the table on the first visit.
+Each time a page opens, `js/visit.js` calls `api/visit.js`, a Vercel function that adds a row to the `utsavday_visits` table in Neon. It makes the table on the first visit.
 
 | Column | What it holds |
 | --- | --- |
@@ -47,7 +47,7 @@ It comes from the separate `party-buddy` repository, with its Flutter app rewrit
 - **Accounts are kept apart.** Only the account that created a party can change it, delete it or see its guests; the server checks this on every request. What the browser remembers is kept for each account, so signing out hides it from the next person.
 - Updates and alerts arrive by checking every 15 seconds, so they only reach people who have the party open.
 
-`vercel.json` sends `/api/auth`, `/api/me` and `/api/parties` to `api/party.js`. Parties and sign-ins are kept in the `howdie_party_store` table in the same Neon database as the visits, made on first use. If `KV_REST_API_URL` and `KV_REST_API_TOKEN` are set, Upstash Redis is used instead. Use the same values as the `party-buddy` site to share its parties.
+`vercel.json` sends `/api/auth`, `/api/me` and `/api/parties` to `api/party.js`. Parties and sign-ins are kept in the `utsavday_party_store` table in the same Neon database as the visits, made on first use. If `KV_REST_API_URL` and `KV_REST_API_TOKEN` are set, Upstash Redis is used instead. Use the same values as the `party-buddy` site to share its parties.
 
 ### Turn on Google sign-in
 

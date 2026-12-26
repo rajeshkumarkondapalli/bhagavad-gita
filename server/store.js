@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { neon } from '@neondatabase/serverless';
+import { makeTable } from './table.js';
 
 /** Someone else saved the same thing in between. Read it again and repeat the change. */
 export class ConflictError extends Error {}
@@ -86,7 +87,7 @@ export class FileStore extends BaseStore {
 }
 
 // The value is text, not jsonb: jsonb reorders keys, and the API compares stops as JSON to spot itinerary changes.
-const TABLE = `CREATE TABLE IF NOT EXISTS howdie_party_store (
+const TABLE = `CREATE TABLE IF NOT EXISTS utsavday_party_store (
   key text PRIMARY KEY,
   value text NOT NULL,
   expires_at timestamptz
@@ -104,33 +105,32 @@ export class NeonStore extends BaseStore {
       return await this.sql.query(query, values);
     } catch (err) {
       if (err.code !== '42P01') throw err; // 42P01: the table is not there yet
-      // Two first requests at once can both try to create it. The loser's error does not matter if the query then works.
-      await this.sql.query(TABLE).catch((e) => console.warn('Could not create howdie_party_store', e.message));
+      await makeTable(this.sql, 'utsavday_party_store', 'howdie_party_store', TABLE);
       return this.sql.query(query, values);
     }
   }
 
   async read(key) {
-    const [row] = await this.run('SELECT value FROM howdie_party_store WHERE key = $1 AND (expires_at IS NULL OR expires_at > now())', [key]);
+    const [row] = await this.run('SELECT value FROM utsavday_party_store WHERE key = $1 AND (expires_at IS NULL OR expires_at > now())', [key]);
     return row ? row.value : null;
   }
 
   async swap(key, old, next) {
     const rows = old === null
-      ? await this.run('INSERT INTO howdie_party_store (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING RETURNING key', [key, next])
-      : await this.run('UPDATE howdie_party_store SET value = $2 WHERE key = $1 AND value = $3 RETURNING key', [key, next, old]);
+      ? await this.run('INSERT INTO utsavday_party_store (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING RETURNING key', [key, next])
+      : await this.run('UPDATE utsavday_party_store SET value = $2 WHERE key = $1 AND value = $3 RETURNING key', [key, next, old]);
     return rows.length > 0;
   }
 
   async set(key, value, { ttlSeconds } = {}) {
-    await this.run(`INSERT INTO howdie_party_store (key, value, expires_at) VALUES ($1, $2, now() + $3::int * interval '1 second')
+    await this.run(`INSERT INTO utsavday_party_store (key, value, expires_at) VALUES ($1, $2, now() + $3::int * interval '1 second')
       ON CONFLICT (key) DO UPDATE SET value = excluded.value, expires_at = excluded.expires_at`, [key, JSON.stringify(value), ttlSeconds ?? null]);
     // Sign-ins are the only things that expire, so this is a good time to clear out old ones.
-    if (ttlSeconds) await this.run('DELETE FROM howdie_party_store WHERE expires_at < now()', []);
+    if (ttlSeconds) await this.run('DELETE FROM utsavday_party_store WHERE expires_at < now()', []);
   }
 
   async del(key) {
-    await this.run('DELETE FROM howdie_party_store WHERE key = $1', [key]);
+    await this.run('DELETE FROM utsavday_party_store WHERE key = $1', [key]);
   }
 }
 
