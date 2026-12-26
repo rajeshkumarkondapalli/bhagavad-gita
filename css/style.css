@@ -101,6 +101,8 @@ h1, h2, h3 { font-family: var(--round); line-height: 1.12; text-wrap: balance; }
 .col { display: grid; gap: 22px; align-content: start; }
 .card { background: var(--card); border-radius: 22px; padding: 18px; }
 .head { font: 800 22px/1.2 var(--round); padding: 0 4px 10px; }
+.part { font: 800 30px/1.15 var(--round); padding: 34px 4px 16px; }
+.part small { display: block; font: 400 16px/1.4 -apple-system, system-ui, sans-serif; color: var(--soft); margin-top: 2px; }
 .head small { display: block; font: 400 15px/1.4 -apple-system, system-ui, sans-serif; color: var(--soft); margin-top: 2px; }
 .seg { display: flex; padding: 3px; border-radius: 14px; background: var(--fill); }
 .seg button { flex: 1; min-height: 44px; border-radius: 11px; font-weight: 600; font-size: 16px; }
