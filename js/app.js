@@ -365,9 +365,10 @@ function goParty() {
   scrollTo(0, 0);
 }
 function go(view) {
+  const leaving = state.view === 'party'; // so that Back returns to the party or the list
   state.view = view;
   if (view === 'calendar') state.month = null;
-  history.replaceState(null, '', `#${view}`);
+  history[leaving ? 'pushState' : 'replaceState'](null, '', `#${view}`);
   render();
   scrollTo(0, 0);
 }

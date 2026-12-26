@@ -19,6 +19,7 @@ function fold(line) {
   while (Buffer.byteLength(rest, 'utf8') > 75) {
     let cut = 75;
     while (Buffer.byteLength(rest.slice(0, cut), 'utf8') > 75) cut--;
+    if (/[\uD800-\uDBFF]/.test(rest[cut - 1])) cut--; // never through the middle of an emoji
     out.push(rest.slice(0, cut));
     rest = ' ' + rest.slice(cut);
   }

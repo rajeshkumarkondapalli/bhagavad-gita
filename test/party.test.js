@@ -286,6 +286,14 @@ test('ics escapes text and folds long lines', () => {
   for (const line of ics.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75);
 });
 
+test('ics folding keeps emoji whole', () => {
+  for (let pad = 0; pad < 5; pad++) {
+    const title = `${'a'.repeat(pad)}${'🎉'.repeat(40)}`;
+    const ics = buildCalendar({ id: 'p', title, stops: [] });
+    assert.equal(Buffer.from(ics).toString().replaceAll('\r\n ', '').includes(title), true);
+  }
+});
+
 test('unknown party and route errors', async () => {
   assert.equal((await api('GET', '/api/parties/nope')).status, 404);
   assert.equal((await api('GET', '/api/nothing')).status, 404);
