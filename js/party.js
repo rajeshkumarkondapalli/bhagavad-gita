@@ -118,7 +118,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     try {
       res = await fetch(`/api${path}`, { method, headers, body: body && JSON.stringify(body) });
       if (res.status !== 204) data = await res.json();
-    } catch { throw new Error(tr('howdie.si could not be reached. Check your connection and try again.')); }
+    } catch { throw new Error(tr('Utsav Day could not be reached. Check your connection and try again.')); }
     if (res.ok) return data;
     if (res.status === 401) { setSession(null); P.hosting = P.guest = null; }
     throw Object.assign(new Error(problem(data.error)), { status: res.status, party: data.party });
@@ -608,7 +608,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       if (P.page === 'new') return { title: tr('New invitation') };
       if (P.page === 'edit') return { title: tr('Edit invitation'), sub: P.party && esc(P.party.title) };
       if (P.page === 'party') return { title: esc(P.party?.title || P.locked?.title || tr('Invitation')), sub: P.party && `${dayOf(starts(P.party))}, ${clock(starts(P.party))}` };
-      return { title: tr('Howdy, Send Invite and Celebrate..!') };
+      return { title: tr('Utsav Day, Send Invite and Celebrate..!') };
     },
     /** Opens an address such as /p/abc. Gives back another one if the browser should go there instead. */
     open(hash) {
@@ -647,7 +647,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     draw() {
       const at = document.activeElement, { id, selectionStart: a, selectionEnd: b } = at;
       $('view').innerHTML = P.page === 'home' ? homeView() : P.page === 'list' ? listView() : P.page === 'party' ? partyView() : formView();
-      if (P.page !== 'home') document.title = `${P.party && P.id ? P.party.title : P.page === 'list' ? tr('Invitations') : tr('Invitation')} | howdie.si`;
+      if (P.page !== 'home') document.title = `${P.party && P.id ? P.party.title : P.page === 'list' ? tr('Invitations') : tr('Invitation')} | Utsav Day`;
       const again = id && !at.isConnected && $(id);
       if (again) {
         again.focus({ preventScroll: true });

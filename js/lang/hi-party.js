@@ -4,7 +4,7 @@ export default {
   '{n} min ago': '{n} मिनट पहले',
   '{n} h ago': '{n} घंटे पहले',
   'Hosted by {name}': 'मेज़बान: {name}',
-  'howdie.si could not be reached. Check your connection and try again.': 'howdie.si तक नहीं पहुँच सके। इंटरनेट देखकर फिर कोशिश करें।',
+  'Utsav Day could not be reached. Check your connection and try again.': 'उत्सव डे तक नहीं पहुँच सके। इंटरनेट देखकर फिर कोशिश करें।',
   'Please sign in again to continue.': 'आगे बढ़ने के लिए फिर साइन इन करें।',
   'Emergency alert': 'आपात सूचना',
   'From the organizer': 'आयोजक की ओर से',
