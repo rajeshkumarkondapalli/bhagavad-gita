@@ -197,6 +197,7 @@ export default {
     'Festivals': 'ಹಬ್ಬಗಳು',
     'Breadcrumb': 'ಪುಟದ ಹಾದಿ',
     'Today’s panchang': 'ಇಂದಿನ ಪಂಚಾಂಗ',
+    'Invite family and friends': 'ಕುಟುಂಬ ಮತ್ತು ಸ್ನೇಹಿತರನ್ನು ಆಹ್ವಾನಿಸಿ',
     'All festivals': 'ಎಲ್ಲ ಹಬ್ಬಗಳು',
     'every lunar month': 'ಪ್ರತಿ ಚಾಂದ್ರಮಾಸ',
     'every week': 'ಪ್ರತಿ ವಾರ',

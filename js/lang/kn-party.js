@@ -29,6 +29,7 @@ export default {
   'Celebrate together': 'ಒಟ್ಟಿಗೆ ಸಂಭ್ರಮಿಸೋಣ',
   'Invitations, RSVPs and every stop of the party': 'ಆಹ್ವಾನಗಳು, ಉತ್ತರಗಳು, ಸಮಾರಂಭದ ಪ್ರತಿ ಸ್ಥಳ',
   'Create an invitation': 'ಆಹ್ವಾನ ತಯಾರಿಸಿ',
+  'How party invitations work': 'ಪಾರ್ಟಿ ಆಹ್ವಾನಗಳು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತವೆ',
   'You’re hosting': 'ನೀವು ನಡೆಸುತ್ತಿರುವವು',
   'You’re invited': 'ನಿಮಗೆ ಬಂದ ಆಹ್ವಾನಗಳು',
   'No parties yet. Create your first invitation.': 'ಇನ್ನೂ ಸಮಾರಂಭಗಳಿಲ್ಲ. ನಿಮ್ಮ ಮೊದಲ ಆಹ್ವಾನ ತಯಾರಿಸಿ.',

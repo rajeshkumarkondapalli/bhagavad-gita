@@ -197,6 +197,7 @@ export default {
     'Festivals': 'त्योहार',
     'Breadcrumb': 'पेज का रास्ता',
     'Today’s panchang': 'आज का पंचांग',
+    'Invite family and friends': 'परिवार और दोस्तों को बुलाएँ',
     'All festivals': 'सभी त्योहार',
     'every lunar month': 'हर चंद्र मास',
     'every week': 'हर सप्ताह',

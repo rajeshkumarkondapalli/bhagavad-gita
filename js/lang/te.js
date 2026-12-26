@@ -197,6 +197,7 @@ export default {
     'Festivals': 'పండుగలు',
     'Breadcrumb': 'పేజీ మార్గం',
     'Today’s panchang': 'నేటి పంచాంగం',
+    'Invite family and friends': 'కుటుంబాన్ని, స్నేహితులను ఆహ్వానించండి',
     'All festivals': 'అన్ని పండుగలు',
     'every lunar month': 'ప్రతి చాంద్రమాసం',
     'every week': 'ప్రతి వారం',

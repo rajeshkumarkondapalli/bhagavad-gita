@@ -1,4 +1,4 @@
-// Writes a plain HTML page for each festival in each language, plus the sitemap and robots.txt,
+// Writes a plain HTML page for each festival and one about party invitations, in each language, plus the sitemap and robots.txt,
 // so search engines can read what the app otherwise builds in the browser.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -7,10 +7,13 @@ import { CONTENT } from '../js/content/index.js';
 import { RELIGIONS, yearEvents } from '../js/festivals.js';
 import { draw, paint } from '../js/art.js';
 import { LANGS, DEFAULT_LANG, loadLang } from '../js/lang/index.js';
+import { PARTY_TEXT } from './party-text.mjs';
 
 const SITE = 'https://www.howdie.si/'; // howdie.si redirects here
 const YEARS = [2026, 2027, 2028, 2029, 2030];
 const LOOKED_UP = '2027'; // the next year in the table is the one people look up now
+const PARTY = 'party-invitations';
+const DESIGNS = { confetti: 'Confetti', elegant: 'Elegant', garden: 'Garden', neon: 'Neon Night', sunset: 'Sunset', baby: 'Baby Shower' }; // as in js/party.js
 const DELHI = { lat: 28.6139, lon: 77.209, tz: 'Asia/Kolkata' };
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,12 +21,13 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 const short = (s, n) => (s.length <= n ? s : `${s.slice(0, s.lastIndexOf(' ', n - 1)).replace(/[,.;:]$/, '')}…`);
 const langs = await Promise.all(Object.keys(LANGS).map(loadLang));
-const folder = (lang, id = '') => `${lang === DEFAULT_LANG ? '' : `${lang}/`}festivals/${id ? `${id}/` : ''}`;
+/** Where a page is kept: a festival by its id, the list of festivals by '', and the party page by PARTY. */
+const folder = (lang, id = '') => `${lang === DEFAULT_LANG ? '' : `${lang}/`}${id === PARTY ? '' : 'festivals/'}${id ? `${id}/` : ''}`;
 const url = (lang, id) => SITE + folder(lang, id);
 /** The same page in every language, for the head of the page and the sitemap. */
 const alternates = (id, tag) => [...langs.map((l) => [l.code, l.code]), ['x-default', DEFAULT_LANG]].map(([hreflang, code]) => `<${tag} rel="alternate" hreflang="${hreflang}" href="${url(code, id)}"${tag === 'link' ? '' : '/'}>`).join(tag === 'link' ? '\n' : '');
 
-function head({ lang, id, title, description, base, colors, ld }) {
+function head({ lang, id, title, description, base, colors, ld, type = 'article', image = 'og.png' }) {
   const canonical = url(lang, id);
   return `<!DOCTYPE html>
 <html lang="${lang}" style="${paint(colors)}">
@@ -34,12 +38,12 @@ function head({ lang, id, title, description, base, colors, ld }) {
 <link rel="canonical" href="${canonical}">
 ${alternates(id, 'link')}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta property="og:type" content="article">
+<meta property="og:type" content="${type}">
 <meta property="og:site_name" content="howdie.si">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:image" content="${SITE}og.png">
+<meta property="og:image" content="${SITE}${image}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${base}icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${base}icon-180.png">
@@ -51,6 +55,37 @@ ${alternates(id, 'link')}
 /** Links to the same page in the other languages. */
 const switcher = (lang, id, base) => `<nav class="crumbs langs" aria-label="${esc(lang.tr('Language'))}">${langs.filter((l) => l !== lang).map((l) => `<a href="${base}${folder(l.code, id)}" lang="${l.code}" hreflang="${l.code}">${LANGS[l.code]}</a>`).join('')}</nav>`;
 const crumbsLd = (list) => ({ '@type': 'BreadcrumbList', itemListElement: list.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) });
+
+/** The way from a festival page to the party page. */
+const invite = (lang, base) => `<section><h2 class="head">${lang.tr('Invite family and friends')}</h2><div class="links"><a href="${base}${folder(lang.code, PARTY)}">${PARTY_TEXT[lang.code].h1}</a></div></section>`;
+
+/** The page about party invitations in one language. It describes the feature. The parties themselves are private and are never listed. */
+function partyPage(lang) {
+  const { code, tr } = lang, t = PARTY_TEXT[code], base = code === DEFAULT_LANG ? '../' : '../../', home = base + (code === DEFAULT_LANG ? '' : `?lang=${code}`);
+  const create = `<a class="cta" href="${home}#/new">${tr('Create an invitation')}</a>`;
+  const ld = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'WebApplication', name: t.name, description: t.description, url: url(code, PARTY), inLanguage: code, applicationCategory: 'LifestyleApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', image: `${SITE}og-home.png`, featureList: t.list.map(([name]) => name), offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' }, publisher: { '@type': 'Organization', name: 'howdie.si', url: SITE } },
+    { '@type': 'FAQPage', inLanguage: code, mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+    crumbsLd([[tr('Home'), SITE], [t.name, url(code, PARTY)]]),
+  ] };
+  return `${head({ lang: code, id: PARTY, title: t.title, description: t.description, base, colors: ['#c2356b', '#7a3fb0'], ld, type: 'website', image: 'og-home.png' })}<body class="page">
+<header class="field"><div class="wrap"><nav class="crumbs" aria-label="${tr('Breadcrumb')}"><a href="${home}">${tr('Home')}</a><a href="${base}${folder(code)}">${tr('All festivals')}</a></nav>
+${switcher(lang, PARTY, base)}
+<div class="hero">${draw('diya')}<div><h1>${t.h1}</h1><p class="tag">${t.tag}</p></div></div></div></header>
+<main class="sheet"><div class="wrap cols"><div class="col">
+<section class="card"><h2>${t.how}</h2><ol class="steps">${t.steps.map((s) => `<li><span>${s}</span></li>`).join('')}</ol></section>
+${create}
+<section><h2 class="head">${t.designs}</h2><div class="designs">${Object.entries(DESIGNS).map(([id, name]) => `<div class="inv d-${id}">${tr(name)}</div>`).join('')}</div></section>
+<section class="card"><h2>${t.privacy}</h2><ul class="points">${t.private.map((s) => `<li>${s}</li>`).join('')}</ul></section>
+</div><div class="col">
+<section class="card points"><h2>${t.features}</h2>${t.list.map(([name, text]) => `<h3>${name}</h3><p>${text}</p>`).join('')}</section>
+<section class="card points"><h2>${t.questions}</h2>${t.faq.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join('')}</section>
+</div></div></main>
+<script type="module" src="${base}js/visit.js"></script>
+</body>
+</html>
+`;
+}
 
 /** The festival pages in one language. */
 function pages(lang, found) {
@@ -94,6 +129,7 @@ ${dates}
 <section class="card"><h2>${tr('A poem')}</h2><div class="poem">${c.poem.split('\n').map((s) => `<span>${s}</span>`).join('')}</div>${v ? `<div class="verse"><h3>${tr('A traditional verse')}</h3><p class="orig"${v.rtl ? ' dir="rtl"' : ''}>${v.text}</p>${v.latin ? `<p class="latin">${v.latin}</p>` : ''}${v.meaning ? `<p class="mean">${v.meaning}</p>` : ''}<p class="src">${v.source}</p></div>` : ''}</section>
 <a class="cta" href="${home(base)}#${yearly ? next.date : 'today'}">${tr(yearly ? 'Good and bad times for that day' : 'Today’s panchang for your city')}</a>
 ${near.length ? `<section><h2 class="head">${tr('More {faith} days', { faith })}</h2><div class="links">${near.map((x) => `<a href="../${x.id}/">${x.c.t}</a>`).join('')}</div></section>` : ''}
+${invite(lang, base)}
 </div></div></main>
 <script type="module" src="${base}js/visit.js"></script>
 </body>
@@ -114,7 +150,7 @@ ${near.length ? `<section><h2 class="head">${tr('More {faith} days', { faith })}
 <header class="field"><div class="wrap"><nav class="crumbs" aria-label="${tr('Breadcrumb')}"><a href="${home(base)}">${tr('Today’s panchang')}</a></nav>
 ${switcher(lang, '', base)}
 <div class="hero">${draw('diya')}<div><h1>${tr('Festivals of {year}', { year: LOOKED_UP })}</h1><p class="tag">${tr('Dates in India, with worship, a poem and a story for each day')}</p></div></div></div></header>
-<main class="sheet"><div class="wrap cols"><div class="col">${lists[0]}</div><div class="col">${lists.slice(1).join('\n')}</div></div></main>
+<main class="sheet"><div class="wrap cols"><div class="col">${lists[0]}</div><div class="col">${lists.slice(1).join('\n')}${invite(lang, base)}</div></div></main>
 <script type="module" src="${base}js/visit.js"></script>
 </body>
 </html>
@@ -125,11 +161,11 @@ ${switcher(lang, '', base)}
 export function build() {
   const files = {}, found = new Map();
   for (const y of YEARS) for (const e of yearEvents(y, DELHI)) found.set(e.id, [...(found.get(e.id) || []), e]);
-  for (const lang of langs) Object.assign(files, pages(lang, found));
+  for (const lang of langs) Object.assign(files, pages(lang, found), { [`${folder(lang.code, PARTY)}index.html`]: partyPage(lang) });
   files['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 <url><loc>${SITE}</loc></url>
-${langs.flatMap((l) => ['', ...Object.keys(CONTENT)].map((id) => `<url><loc>${url(l.code, id)}</loc>${alternates(id, 'xhtml:link')}</url>`)).join('\n')}
+${langs.flatMap((l) => [PARTY, '', ...Object.keys(CONTENT)].map((id) => `<url><loc>${url(l.code, id)}</loc>${alternates(id, 'xhtml:link')}</url>`)).join('\n')}
 </urlset>
 `;
   files['robots.txt'] = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`;
