@@ -1,10 +1,10 @@
-// Telugu words for Party Buddy and the account sheet.
+// Telugu words for the Home tab and the account sheet.
 export default {
   'just now': 'ఇప్పుడే',
   '{n} min ago': '{n} నిమిషాల క్రితం',
   '{n} h ago': '{n} గంటల క్రితం',
   'Hosted by {name}': 'ఆతిథ్యం: {name}',
-  'Party Buddy could not be reached. Check your connection and try again.': 'పార్టీ బడ్డీ అందుబాటులో లేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.',
+  'howdie.si could not be reached. Check your connection and try again.': 'howdie.si అందుబాటులో లేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.',
   'Please sign in again to continue.': 'కొనసాగడానికి మళ్లీ సైన్ ఇన్ చేయండి.',
   'Emergency alert': 'అత్యవసర హెచ్చరిక',
   'From the organizer': 'నిర్వాహకుల నుంచి',
@@ -179,7 +179,7 @@ export default {
   'Sign out': 'సైన్ అవుట్',
   'Sign in to create and manage parties. The calendar works without an account.': 'వేడుకలు ఏర్పాటు చేయడానికి సైన్ ఇన్ చేయండి. క్యాలెండర్‌కు ఖాతా అవసరం లేదు.',
   'Continue with Google': 'Google తో కొనసాగండి',
-  'Party Buddy': 'పార్టీ బడ్డీ',
+  'Home': 'హోమ్',
   'Sections': 'విభాగాలు',
   '{name} created “{title}”': '{name} “{title}” సృష్టించారు',
   '{name} joined with the public link': '{name} పబ్లిక్ లింక్‌తో చేరారు',

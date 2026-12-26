@@ -1,10 +1,10 @@
-// Kannada words for Party Buddy and the account sheet.
+// Kannada words for the Home tab and the account sheet.
 export default {
   'just now': 'ಈಗಷ್ಟೇ',
   '{n} min ago': '{n} ನಿಮಿಷಗಳ ಹಿಂದೆ',
   '{n} h ago': '{n} ಗಂಟೆಗಳ ಹಿಂದೆ',
   'Hosted by {name}': 'ಆತಿಥ್ಯ: {name}',
-  'Party Buddy could not be reached. Check your connection and try again.': 'ಪಾರ್ಟಿ ಬಡ್ಡಿ ಸಿಗುತ್ತಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  'howdie.si could not be reached. Check your connection and try again.': 'howdie.si ಸಿಗುತ್ತಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   'Please sign in again to continue.': 'ಮುಂದುವರಿಯಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.',
   'Emergency alert': 'ತುರ್ತು ಎಚ್ಚರಿಕೆ',
   'From the organizer': 'ಆಯೋಜಕರಿಂದ',
@@ -179,7 +179,7 @@ export default {
   'Sign out': 'ಸೈನ್ ಔಟ್',
   'Sign in to create and manage parties. The calendar works without an account.': 'ಸಮಾರಂಭ ಏರ್ಪಡಿಸಲು ಸೈನ್ ಇನ್ ಮಾಡಿ. ಕ್ಯಾಲೆಂಡರ್‌ಗೆ ಖಾತೆ ಬೇಕಿಲ್ಲ.',
   'Continue with Google': 'Google ಮೂಲಕ ಮುಂದುವರಿಯಿರಿ',
-  'Party Buddy': 'ಪಾರ್ಟಿ ಬಡ್ಡಿ',
+  'Home': 'ಮುಖಪುಟ',
   'Sections': 'ವಿಭಾಗಗಳು',
   '{name} created “{title}”': '{name} “{title}” ರಚಿಸಿದರು',
   '{name} joined with the public link': '{name} ಸಾರ್ವಜನಿಕ ಲಿಂಕ್ ಮೂಲಕ ಸೇರಿದರು',

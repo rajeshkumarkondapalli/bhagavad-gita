@@ -14,7 +14,7 @@ const ICONS = {
   left: icon('<path d="M15 5l-7 7 7 7"/>'), right: icon('<path d="M9 5l7 7-7 7"/>'),
   today: icon('<path d="M12 3c3.500 3.800 4.500 5.600 4.500 7.500a4.500 4.500 0 0 1-9 0C7.500 8.600 8.500 6.800 12 3z"/><path d="M3 17h18c-1 2.800-4 4-9 4s-8-1.200-9-4z"/>'),
   muhurat: icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>'),
-  party: icon('<path d="M4 20.500l4.500-12 7.500 7.500zM13 7c1-1.500.8-3-.2-4M17 11c1.500-1 3-.8 4 .2M15.500 8.500L20 4M19 15.500h.01M8 4h.01"/>'),
+  party: icon('<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V15h-5v5.500H5a1 1 0 0 1-1-1z"/>'),
   calendar: icon('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
 };
 
@@ -89,8 +89,8 @@ const state = { place: store.get('place') || guessPlace(), date: null, view: 'pa
 const now = () => civil(Date.now(), state.place.tz);
 state.date = now();
 function readHash() {
-  const h = location.hash.slice(1) || '/'; // the site opens on Party Buddy, with the festivals below it
-  if (h.startsWith('/')) { // Party Buddy, or the way back from Google
+  const h = location.hash.slice(1) || '/'; // the site opens on Home, with the festivals below it
+  if (h.startsWith('/')) { // Home and its party pages, or the way back from Google
     const next = party.open(h);
     if (!next) { state.view = 'party'; return; }
     history.replaceState(null, '', next);
@@ -101,7 +101,7 @@ function readHash() {
 }
 function pick(date) { state.date = date; state.religion = null; state.event = 0; state.night = null; }
 
-/* ---------- party buddy ---------- */
+/* ---------- home: parties ---------- */
 const party = createParty({
   tr: (text, values) => tr(text, values),
   date: (d, o) => L.date(d, o),
@@ -323,7 +323,7 @@ const about = () => `<div class="about"><p>${tr('Times are worked out from the p
 /* ---------- render ---------- */
 let shown = '';
 const themeColor = () => { document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--a').trim(); };
-const TABS = [['party', 'Party Buddy'], ['today', 'Today'], ['muhurat', 'Muhurat'], ['calendar', 'Calendar']];
+const TABS = [['party', 'Home'], ['today', 'Today'], ['muhurat', 'Muhurat'], ['calendar', 'Calendar']];
 function tabbar() {
   $('tabbar').setAttribute('aria-label', tr('Sections'));
   $('tabbar').innerHTML = TABS.map(([v, n]) => `<button id="tab-${v}" data-view="${v}"${state.view === v ? ' aria-current="page"' : ''}>${ICONS[v]}<span>${tr(n)}</span></button>`).join('');
@@ -336,13 +336,13 @@ function render() {
   if (state.view === 'party') {
     document.documentElement.style.cssText = paint(['#c2356b', '#7a3fb0']);
     partyHeader();
-    document.title = tr('Today’s Panchang and Festivals: Tithi, Rahu Kaal, Shubh Muhurat');
+    document.title = tr('Howdy, Send Invite and Celebrate..!');
     party.draw();
     if (party.home()) askPlace();
     if (focus && document.activeElement?.id !== focus) $(focus)?.focus({ preventScroll: true });
     return themeColor();
   }
-  document.title = tr('Today’s Panchang and Festivals: Tithi, Rahu Kaal, Shubh Muhurat');
+  document.title = tr('Howdy, Send Invite and Celebrate..!');
   $('view').innerHTML = state.view === 'today' ? todayView() : state.view === 'muhurat' ? muhuratView() : calendarView();
   if (state.view !== 'today') {
     const g = dayEvents(state.date, state.place);
@@ -358,7 +358,7 @@ function render() {
   themeColor();
   askPlace();
 }
-/** Back to where the visitor was in Party Buddy. Tapped again there, it goes to the list of parties, unless a party is being edited. */
+/** Back to where the visitor was on the Home tab. Tapped again there, it goes to the list of parties, unless a party is being edited. */
 function goParty() {
   if (state.view !== 'party') location.hash = party.route();
   else if (!party.editing()) location.hash = '/';

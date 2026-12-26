@@ -1,4 +1,4 @@
-// Party Buddy, the first tab: invitations, guests, RSVPs, stops, updates, emergency alerts and photo links.
+// The Home tab: invitations, guests, RSVPs, stops, updates, emergency alerts and photo links.
 // The address says what is open: #/ (home), #/new, #/p/<id>, #/p/<id>/edit. A guest's link adds ?k=<their key>,
 // and ?tab=updates opens one part of a party. The API is server/party.js.
 import { $, esc, icon, store } from './util.js';
@@ -116,7 +116,7 @@ export function createParty({ tr, date, day, festivals, redraw, showing }) {
     try {
       res = await fetch(`/api${path}`, { method, headers, body: body && JSON.stringify(body) });
       if (res.status !== 204) data = await res.json();
-    } catch { throw new Error(tr('Party Buddy could not be reached. Check your connection and try again.')); }
+    } catch { throw new Error(tr('howdie.si could not be reached. Check your connection and try again.')); }
     if (res.ok) return data;
     if (res.status === 401) setSession(null);
     throw Object.assign(new Error(problem(data.error)), { status: res.status, party: data.party });
@@ -542,8 +542,8 @@ export function createParty({ tr, date, day, festivals, redraw, showing }) {
     heading() {
       if (P.page === 'new') return { title: tr('New invitation') };
       if (P.page === 'edit') return { title: tr('Edit invitation'), sub: P.party && esc(P.party.title) };
-      if (P.page === 'party') return { title: esc(P.party?.title || P.locked?.title || tr('Party Buddy')), sub: P.party && `${dayOf(starts(P.party))}, ${clock(starts(P.party))}` };
-      return { title: tr('Party Buddy'), sub: tr('Plan it, share it, celebrate it') };
+      if (P.page === 'party') return { title: esc(P.party?.title || P.locked?.title || tr('Invitation')), sub: P.party && `${dayOf(starts(P.party))}, ${clock(starts(P.party))}` };
+      return { title: tr('Howdy, Send Invite and Celebrate..!'), sub: tr('Plan it, share it, celebrate it') };
     },
     /** Opens an address such as /p/abc. Gives back another one if the browser should go there instead. */
     open(hash) {
@@ -575,7 +575,7 @@ export function createParty({ tr, date, day, festivals, redraw, showing }) {
     draw() {
       const at = document.activeElement, { id, selectionStart: a, selectionEnd: b } = at;
       $('view').innerHTML = P.page === 'home' ? homeView() : P.page === 'party' ? partyView() : formView();
-      if (P.page !== 'home') document.title = `${P.party && P.id ? P.party.title : tr('Party Buddy')} | howdie.si`;
+      if (P.page !== 'home') document.title = `${P.party && P.id ? P.party.title : tr('Invitation')} | howdie.si`;
       const again = id && !at.isConnected && $(id);
       if (again) {
         again.focus({ preventScroll: true });
