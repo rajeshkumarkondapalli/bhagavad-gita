@@ -226,25 +226,22 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installProm
 addEventListener('appinstalled', () => { document.querySelector('.install')?.remove(); });
 
 /* ---------- views ---------- */
-/** The two halves of the site, above everything else, with the account they share. */
-const sites = () => `<div class="sites"><div role="tablist" aria-label="${tr('Parts of this site')}">
-    <button role="tab" id="site-party" data-site="party" aria-selected="${state.view === 'party'}">${ICONS.party}<span>${tr('Party Buddy')}</span></button>
-    <button role="tab" id="site-calendar" data-site="calendar" aria-selected="${state.view !== 'party'}">${ICONS.calendar}<span>${tr('Today’s calendar')}</span></button></div>
-    <button class="pill round" id="account-btn" aria-label="${email() ? tr('Account, signed in as {email}', { email: esc(email()) }) : tr('Sign in')}">${accountIcon()}</button></div>`;
+const accountButton = () => `<button class="pill round" id="account-btn" aria-label="${email() ? tr('Account, signed in as {email}', { email: esc(email()) }) : tr('Sign in')}">${accountIcon()}</button>`;
 const langButton = () => `<button class="pill" id="lang-btn" aria-label="${tr('Change language, now {name}', { name: LANGS[L.code] })}">${ICONS.lang}</button>`;
 function partyHeader() {
   const { title, sub } = party.heading();
-  $('top').innerHTML = `<div class="field"><div class="wrap">${sites()}<div class="bar"><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${langButton()}</div></div></div>`;
+  $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar"><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${langButton()}${accountButton()}</div></div></div>`;
   $('top').firstChild.style.paddingBottom = party.bare() ? '38px' : '';
 }
 function header() {
   const start = addDays(state.date, -3), today = key(now());
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const big = new Set([...new Set(days.map((d) => d.y))].flatMap((y) => yearEvents(y, state.place)).filter((e) => !e.minor).map((e) => e.date));
-  $('top').innerHTML = `<div class="field"><div class="wrap">${sites()}<div class="bar"><div><h1><span class="sr">${tr('Festivals and panchang for')} </span>${D(state.date, { weekday: 'long' })}</h1><p class="sub">${D(state.date, { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
-    ${key(state.date) === today ? '' : `<button class="pill" id="go-today">${tr('Today')}</button>`}
+  $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar two"><div><h1><span class="sr">${tr('Festivals and panchang for')} </span>${D(state.date, { weekday: 'long' })}</h1><p class="sub">${D(state.date, { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+    <div class="tools">${key(state.date) === today ? '' : `<button class="pill" id="go-today">${tr('Today')}</button>`}
     ${langButton()}
-    <button class="pill" id="place-btn" aria-label="${tr('Change place, now {place}', { place: placeName() })}">${ICONS.pin}<span>${placeName()}</span></button></div>
+    <button class="pill" id="place-btn" aria-label="${tr('Change place, now {place}', { place: placeName() })}">${ICONS.pin}<span>${placeName()}</span></button>
+    ${accountButton()}</div></div>
     <div class="week"><button class="step" id="prev-day" aria-label="${tr('Previous day')}">${ICONS.left}</button>${days.map((d) => { const k = key(d); return `<button data-day="${k}" class="${k === key(state.date) ? 'on' : ''} ${k === today ? 'cur' : ''} ${big.has(k) ? 'has' : ''}" aria-label="${D(d, { weekday: 'long', day: 'numeric', month: 'long' })}${big.has(k) ? `, ${tr('festival')}` : ''}"${k === key(state.date) ? ' aria-current="date"' : ''}>${D(d, { weekday: 'short' })}<b>${d.d}</b><i></i></button>`; }).join('')}<button class="step" id="next-day" aria-label="${tr('Next day')}">${ICONS.right}</button></div></div></div>`;
 }
 function todayView() {
@@ -326,13 +323,17 @@ const about = () => `<div class="about"><p>${tr('Times are worked out from the p
 /* ---------- render ---------- */
 let shown = '';
 const themeColor = () => { document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--a').trim(); };
+const TABS = [['party', 'Party Buddy'], ['today', 'Today'], ['muhurat', 'Muhurat'], ['calendar', 'Calendar']];
+function tabbar() {
+  $('tabbar').setAttribute('aria-label', tr('Sections'));
+  $('tabbar').innerHTML = TABS.map(([v, n]) => `<button id="tab-${v}" data-view="${v}"${state.view === v ? ' aria-current="page"' : ''}>${ICONS[v]}<span>${tr(n)}</span></button>`).join('');
+}
 function render() {
   document.documentElement.lang = L.code;
   shown = key(now());
-  $('tabbar').setAttribute('aria-label', tr('Sections'));
-  $('tabbar').hidden = state.view === 'party';
+  const focus = document.activeElement?.id;
+  tabbar();
   if (state.view === 'party') {
-    const focus = document.activeElement?.id;
     document.documentElement.style.cssText = paint(['#c2356b', '#7a3fb0']);
     partyHeader();
     document.title = tr('Today’s Panchang and Festivals: Tithi, Rahu Kaal, Shubh Muhurat');
@@ -341,9 +342,7 @@ function render() {
     if (focus && document.activeElement?.id !== focus) $(focus)?.focus({ preventScroll: true });
     return themeColor();
   }
-  state.last = state.view;
   document.title = tr('Today’s Panchang and Festivals: Tithi, Rahu Kaal, Shubh Muhurat');
-  const focus = document.activeElement?.id;
   $('view').innerHTML = state.view === 'today' ? todayView() : state.view === 'muhurat' ? muhuratView() : calendarView();
   if (state.view !== 'today') {
     const g = dayEvents(state.date, state.place);
@@ -351,7 +350,6 @@ function render() {
   }
   header();
   $('top').firstChild.style.paddingBottom = state.view === 'today' ? '' : '38px';
-  $('tabbar').innerHTML = [['today', 'Today'], ['muhurat', 'Muhurat'], ['calendar', 'Calendar']].map(([v, n]) => `<button id="tab-${v}" data-view="${v}"${state.view === v ? ' aria-current="page"' : ''}>${ICONS[v]}${tr(n)}</button>`).join('');
   for (const x of document.querySelectorAll('.fests [aria-pressed="true"], .faiths [aria-selected="true"]')) {
     const row = x.parentElement; // keep the chosen one in sight
     row.scrollLeft = x.offsetLeft - row.offsetLeft - (row.clientWidth - x.clientWidth) / 2;
@@ -359,6 +357,12 @@ function render() {
   if (focus) $(focus)?.focus({ preventScroll: true });
   themeColor();
   askPlace();
+}
+/** Back to where the visitor was in Party Buddy. Tapped again there, it goes to the list of parties, unless a party is being edited. */
+function goParty() {
+  if (state.view !== 'party') location.hash = party.route();
+  else if (!party.editing()) location.hash = '/';
+  scrollTo(0, 0);
 }
 function go(view) {
   state.view = view;
@@ -385,13 +389,8 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b || b.closest('dialog')) return;
   const d = b.dataset;
-  if (d.site) {
-    if (d.site === 'calendar') { if (state.view === 'party') go(state.last || 'today'); }
-    else if (state.view !== 'party') location.hash = party.route();
-    return;
-  }
   if (b.id === 'account-btn') return openAccount(tr);
-  if (d.view) return go(d.view);
+  if (d.view) return d.view === 'party' ? goParty() : go(d.view);
   if (d.go) {
     pick(fromKey(d.go));
     if (d.faith) {

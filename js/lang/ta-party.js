@@ -173,8 +173,6 @@ export default {
   'Signed in as {email}': '{email} ஆக உள்நுழைந்துள்ளீர்கள்',
   'Google sign-in is not set up yet.': 'Google உள்நுழைவு இன்னும் தயாராகவில்லை.',
   'Sign-in did not work. Please try again.': 'உள்நுழைய முடியவில்லை. மீண்டும் முயலுங்கள்.',
-  'Parts of this site': 'இந்தத் தளத்தின் பகுதிகள்',
-  'Today’s calendar': 'இன்றைய நாட்காட்டி',
   'Account, signed in as {email}': 'கணக்கு, {email} ஆக உள்நுழைந்துள்ளீர்கள்',
   'Account': 'கணக்கு',
   'Signed in as': 'உள்நுழைந்த கணக்கு',

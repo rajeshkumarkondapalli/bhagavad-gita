@@ -47,7 +47,9 @@ h1, h2, h3 { font-family: var(--round); line-height: 1.12; text-wrap: balance; }
 .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 22px; font-weight: 600; font-size: 15px; background: rgba(0, 0, 0, .24); color: #fff; }
 .pill svg { width: 17px; height: 17px; flex: none; }
 .pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#place-btn { max-width: 46%; }
+#top .tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+#go-today { flex: none; }
+@media (max-width: 699px) { #top .two { flex-direction: column-reverse; align-items: stretch; gap: 6px; } #go-today { margin-right: auto; } }
 #lang-btn { padding: 0; width: 44px; flex: none; justify-content: center; }
 #lang-btn svg { width: 22px; height: 22px; }
 .week { display: flex; align-items: center; gap: 2px; padding-bottom: 6px; }
@@ -214,8 +216,8 @@ h1, h2, h3 { font-family: var(--round); line-height: 1.12; text-wrap: balance; }
 .about a { color: var(--tint); }
 
 /* tab bar */
-#tabbar { position: fixed; z-index: 5; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; width: min(calc(100% - 32px), 400px); display: flex; padding: 5px; border-radius: 34px; background: light-dark(rgba(255, 255, 255, .84), rgba(44, 44, 46, .84)); backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8); box-shadow: 0 8px 30px rgba(0, 0, 0, .22), inset 0 0 0 .5px var(--line); }
-#tabbar button { flex: 1; min-height: 54px; border-radius: 28px; display: grid; justify-items: center; align-content: center; gap: 1px; font-size: 13px; font-weight: 600; color: var(--soft); }
+#tabbar { position: fixed; z-index: 5; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; width: min(calc(100% - 24px), 460px); display: flex; padding: 5px; border-radius: 34px; background: light-dark(rgba(255, 255, 255, .84), rgba(44, 44, 46, .84)); backdrop-filter: blur(22px) saturate(1.8); -webkit-backdrop-filter: blur(22px) saturate(1.8); box-shadow: 0 8px 30px rgba(0, 0, 0, .22), inset 0 0 0 .5px var(--line); }
+#tabbar button { flex: 1 1 auto; min-height: 54px; padding: 0 4px; border-radius: 28px; display: grid; justify-items: center; align-content: center; gap: 1px; font-size: 13px; font-weight: 600; color: var(--soft); }
 #tabbar svg { width: 25px; height: 25px; }
 #tabbar [aria-current="page"] { color: var(--tint); background: color-mix(in srgb, var(--tint) 13%, transparent); }
 
@@ -261,14 +263,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .dates a { color: var(--tint); display: inline-flex; min-height: 32px; align-items: center; }
 .dates time { white-space: nowrap; }
 
-/* the two parts of the site */
+/* Party Buddy */
 [hidden] { display: none !important; }
-.sites { display: flex; align-items: center; gap: 10px; padding-top: 10px; }
-.sites > div { flex: 1; display: flex; padding: 4px; border-radius: 26px; background: rgba(0, 0, 0, .24); max-width: 440px; }
-.sites > button { margin-left: auto; }
-.sites [role="tab"] { flex: 1 1 auto; min-height: 44px; padding: 0 10px; border-radius: 22px; display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 700; font-size: 15px; line-height: 1.15; color: #fff; }
-.sites [role="tab"] svg { width: 19px; height: 19px; flex: none; }
-.sites [aria-selected="true"] { background: #fff; color: var(--a); }
 .pill.round { width: 44px; padding: 0; justify-content: center; flex: none; }
 .pill.round svg { width: 21px; height: 21px; }
 
@@ -398,7 +394,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .emergency > svg { color: #fff; }
 .emergency .btn { background: #fff; color: #b71c14; }
 .emergency .btn.quiet { background: none; color: #fff; }
-#toast { position: fixed; z-index: 20; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50%; width: max-content; max-width: min(calc(100% - 32px), 460px); padding: 13px 20px; border-radius: 18px; background: var(--ink); color: var(--bg); font-weight: 600; box-shadow: 0 8px 30px rgba(0, 0, 0, .3); overflow-wrap: anywhere; }
+#toast { position: fixed; z-index: 20; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 76px); translate: -50%; width: max-content; max-width: min(calc(100% - 32px), 460px); padding: 13px 20px; border-radius: 18px; background: var(--ink); color: var(--bg); font-weight: 600; box-shadow: 0 8px 30px rgba(0, 0, 0, .3); overflow-wrap: anywhere; }
 #toast:empty { padding: 0; box-shadow: none; }
 #toast.bad { background: #b71c14; color: #fff; }
 .cheer { position: fixed; inset: 0; z-index: 19; overflow: hidden; pointer-events: none; }
@@ -406,4 +402,4 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .cheer .balloon { width: 38px; height: 48px; border-radius: 50% 50% 48% 48%; background-image: radial-gradient(circle at 32% 28%, #fff9, transparent 40%); }
 @keyframes fall { to { transform: translate(var(--drift), calc(100vh + 160px)) rotate(var(--spin)); } }
 @media (min-width: 900px) { #account, .ask { margin: auto; } .form { gap: 16px; } }
-@media (max-width: 420px) { .partytop .faiths button { padding: 0 11px; font-size: 15px; } .sites [role="tab"] { padding: 0 8px; font-size: 14px; gap: 5px; } .designs { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 420px) { .partytop .faiths button { padding: 0 11px; font-size: 15px; } .designs { grid-template-columns: repeat(2, 1fr); } }
