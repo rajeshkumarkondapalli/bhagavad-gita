@@ -581,3 +581,72 @@ test('guests who join and answer at the same moment are all kept', async (t) => 
   const { invited, yes } = (await api('GET', path, { token })).json.rsvpSummary;
   assert.deepEqual([invited, yes], [6, 6]);
 });
+
+test('one account can never see, change or delete the parties of another', async () => {
+  const { party, adminToken } = await createParty();
+  const guest = await invite(party, adminToken, 'Meena');
+  const photo = await api('POST', `/api/parties/${party.id}/photos`, { token: adminToken, body: { title: 'Pics', url: 'https://example.com/a' } });
+  const other = await signIn();
+  const at = `/api/parties/${party.id}`;
+  assert.deepEqual((await api('GET', '/api/me/parties', { token: other })).json, []);
+  assert.deepEqual((await api('GET', '/api/me/invites', { token: other })).json, []);
+  for (const who of [{ token: other }, {}, { token: 'x'.repeat(43) }]) {
+    for (const path of [at, `${at}/notifications`, `${at}/photos`, `${at}/calendar.ics`]) {
+      const { status, text } = await api('GET', path, who);
+      assert.equal(status, 403, path);
+      for (const secret of [guest.key, 'Meena', party.calendarToken, 'Food St', 'example.com']) assert.ok(!text.includes(secret), `${path} shows ${secret}`);
+    }
+  }
+  const fields = sampleParty();
+  const writes = [
+    ['PUT', at, { ...fields, title: 'Taken' }], ['DELETE', at], ['POST', `${at}/invites`, { name: 'Me' }], ['DELETE', `${at}/invites/${guest.id}`],
+    ['POST', `${at}/notifications`, { message: 'Hi', priority: 'emergency' }], ['DELETE', `${at}/photos/${photo.json.id}`],
+  ];
+  // Another account, a guest of the party (signed in or not), and nobody.
+  for (const [who, status] of [[{ token: other }, 403], [{ token: other, key: guest.key }, 403], [{ key: guest.key }, 401], [{}, 401]]) {
+    for (const [method, path, body] of writes) assert.equal((await api(method, path, { ...who, body })).status, status, `${method} ${path}`);
+  }
+  const mine = (await api('GET', at, { token: adminToken })).json;
+  assert.deepEqual([mine.title, mine.invites.length, mine.invites[0].revoked], ['Birthday Bash', 1, false]);
+});
+
+test('a party open to its link still shows other accounts no guests and gives them no rights', async () => {
+  const host = await signIn(), other = await signIn();
+  const party = (await api('POST', '/api/parties', { token: host, body: { ...sampleParty(), openLink: true, organizerEmail: 'someone@example.com' } })).json;
+  await invite(party, host, 'Meena');
+  const seen = await api('GET', `/api/parties/${party.id}`, { token: other });
+  assert.equal(seen.json.publicView, true);
+  assert.ok(!/Meena|invites|calendarToken/.test(seen.text));
+  assert.equal((await api('DELETE', `/api/parties/${party.id}`, { token: other })).status, 403);
+  assert.deepEqual((await api('GET', '/api/me/parties', { token: other })).json, []);
+  assert.equal((await api('GET', '/api/me/parties', { token: host })).json.length, 1, 'the sender cannot name another host');
+});
+
+test('invitations a guest opened are listed in their account, and only there', async () => {
+  const { party, adminToken } = await createParty();
+  const { key, id: inviteId } = await invite(party, adminToken, 'Meena');
+  const meena = await signIn('meena@example.com'), other = await signIn();
+  const list = async (token) => (await api('GET', '/api/me/invites', { token })).json.map((p) => p.id);
+  assert.equal((await api('GET', '/api/me/invites')).status, 401);
+  assert.deepEqual(await list(meena), [], 'nothing before the link is opened');
+
+  await api('GET', `/api/parties/${party.id}`, { token: meena, key });
+  assert.deepEqual(await list(meena), [party.id]);
+  // Another device: only the account, with a guest's view.
+  const there = (await api('GET', `/api/parties/${party.id}`, { token: meena })).json;
+  assert.equal(there.me.name, 'Meena');
+  assert.equal(there.invites, undefined);
+  // Someone the link was forwarded to does not take it over, and the host's own party is not an invitation.
+  await api('GET', `/api/parties/${party.id}`, { token: other, key });
+  assert.deepEqual(await list(other), []);
+  assert.equal((await api('GET', `/api/parties/${party.id}`, { token: other })).status, 403);
+  await api('GET', `/api/parties/${party.id}`, { token: adminToken, key });
+  assert.deepEqual(await list(adminToken), []);
+
+  await api('DELETE', `/api/me/invites/${party.id}`, { token: meena });
+  assert.deepEqual(await list(meena), []);
+  await api('GET', `/api/parties/${party.id}`, { token: meena });
+  assert.deepEqual(await list(meena), [party.id], 'opening it again brings it back');
+  await api('DELETE', `/api/parties/${party.id}/invites/${inviteId}`, { token: adminToken });
+  assert.deepEqual(await list(meena), [], 'a link that is switched off is gone');
+});
