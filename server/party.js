@@ -8,6 +8,7 @@ const MAX_BODY = 100 * 1024;
 const MAX_TRIES = 10; // when guests change the same party at the same moment
 const MAX_STOPS = 20;
 const MAX_INVITES = 500;
+const MAX_REMEMBERED = 200; // invitations listed in a guest's account
 const RSVP_STATUSES = ['yes', 'maybe', 'no'];
 const PRIORITIES = ['normal', 'emergency'];
 // Invitation card designs (rendered by the app).
@@ -302,6 +303,14 @@ function createApp({ store, env = process.env, fetchImpl = globalThis.fetch, now
     return invite;
   }
 
+  // Parties a signed-in guest opened, so their account lists them on any device.
+  async function remember(email, party) {
+    const key = `guest:${email}`;
+    if (!((await store.get(key)) || []).includes(party.id)) {
+      await store.update(key, (ids) => [...(ids || []).filter((id) => id !== party.id), party.id].slice(-MAX_REMEMBERED));
+    }
+  }
+
   function baseUrl(req) {
     const proto = req.headers['x-forwarded-proto'] || 'http';
     return `${proto}://${req.headers.host || 'localhost'}`;
@@ -370,6 +379,24 @@ function createApp({ store, env = process.env, fetchImpl = globalThis.fetch, now
         .sort((a, b) => a.start.localeCompare(b.start))];
     }],
 
+    // Invitations the signed-in email opened. A link that was switched off is left out.
+    ['GET', /^\/api\/me\/invites$/, async (req) => {
+      const email = await requireSignIn(req);
+      const ids = (await store.get(`guest:${email}`)) || [];
+      const parties = (await Promise.all(ids.map((id) => store.getParty(id)))).filter(Boolean);
+      return [200, parties
+        .filter((p) => p.organizerEmail !== email && (isPublic(p) || activeInvites(p).some((i) => i.accountEmail === email)))
+        .map((p) => ({ id: p.id, title: p.title, start: p.stops[0].start, theme: p.theme || 'confetti' }))
+        .sort((a, b) => a.start.localeCompare(b.start))];
+    }],
+
+    // Takes an invitation off that list. The invitation itself stays.
+    ['DELETE', /^\/api\/me\/invites\/([\w-]+)$/, async (req, [id]) => {
+      const email = await requireSignIn(req);
+      await store.update(`guest:${email}`, (ids) => (ids || []).filter((x) => x !== id));
+      return [204, null];
+    }],
+
     ['POST', /^\/api\/parties$/, async (req, _p, body) => {
       const email = await requireSignIn(req);
       const fields = parsePartyFields(body);
@@ -399,13 +426,22 @@ function createApp({ store, env = process.env, fetchImpl = globalThis.fetch, now
       const viewer = await viewerOf(req, party);
       // Public invitation: anyone with the link sees the invitation and head
       // counts (never other guests) and can RSVP by joining with their name.
-      if (!viewer && isPublic(party)) return [200, { ...partyView(party), publicView: true }];
+      const email = await sessionEmail(req);
+      if (!viewer && isPublic(party)) {
+        if (email) await remember(email, party);
+        return [200, { ...partyView(party), publicView: true }];
+      }
       if (!viewer) await requireViewer(req, party);
       if (viewer.role === 'organizer') return [200, organizerView(party)];
-      if (!viewer.invite.openedAt) {
-        viewer.invite.openedAt = now().toISOString();
+      const { invite } = viewer;
+      // A personal link belongs to the first account that opens it, which then needs no link on other devices.
+      const claims = email && !invite.accountEmail && !activeInvites(party).some((i) => i.accountEmail === email);
+      if (claims) invite.accountEmail = email;
+      if (claims || !invite.openedAt) {
+        invite.openedAt ||= now().toISOString();
         await store.putParty(party);
       }
+      if (email && invite.accountEmail === email) await remember(email, party);
       return [200, guestView(party, viewer.invite)];
     }],
 

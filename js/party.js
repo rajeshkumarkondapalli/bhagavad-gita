@@ -2,7 +2,7 @@
 // The address says what is open: #/ (home), #/new, #/p/<id>, #/p/<id>/edit. A guest's link adds ?k=<their key>,
 // and ?tab=updates opens one part of a party. The API is server/party.js.
 import { $, esc, icon, store } from './util.js';
-import { token, email, setSession, signingIn, openAccount } from './account.js';
+import { token, email, mine, setSession, signingIn, openAccount } from './account.js';
 
 const POLL = 15000; // ms between checks for updates while a party is open
 const PINNED = 12 * 3600000; // ms an emergency stays at the top
@@ -74,9 +74,10 @@ async function copy(text, done) {
 }
 
 export function createParty({ tr, date, day, festivals, guide, redraw, showing }) {
-  const P = { route: '/', page: 'home', id: null, tab: 'invitation', party: null, notes: [], photos: [], error: null, locked: null, hosting: null, draft: null, rsvp: null, f: {} };
+  const P = { route: '/', page: 'home', id: null, tab: 'invitation', party: null, notes: [], photos: [], error: null, locked: null, hosting: null, guest: null, draft: null, rsvp: null, f: {} };
   const closed = new Set(); // emergencies put away without an answer
-  const keys = {}; // guest keys, if the device keeps nothing
+  let keys = {}; // guest keys, if the device keeps nothing
+  const linked = new Set(); // invitations already offered to the account
   let busy = false, polling = false, alerting = false;
 
   const dayOf = (iso) => date(civil(new Date(iso)), { weekday: 'short', day: 'numeric', month: 'short' });
@@ -91,11 +92,11 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   const hostedBy = (p) => tr('Hosted by {name}', { name: esc(p.hostName) });
 
   /* ---------- the API ---------- */
-  const keyOf = (id) => keys[id] || store.get('inviteKeys')?.[id];
+  const keyOf = (id) => keys[id] || mine.get('inviteKeys')?.[id];
   function saveKey(id, key) {
     keys[id] = key;
-    store.set('inviteKeys', { ...store.get('inviteKeys'), [id]: key });
-    return store.get('inviteKeys')?.[id] === key;
+    mine.set('inviteKeys', { ...mine.get('inviteKeys'), [id]: key });
+    return mine.get('inviteKeys')?.[id] === key;
   }
   /** What the server says went wrong, in the reader's language. */
   function problem(text = '') {
@@ -118,7 +119,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       if (res.status !== 204) data = await res.json();
     } catch { throw new Error(tr('howdie.si could not be reached. Check your connection and try again.')); }
     if (res.ok) return data;
-    if (res.status === 401) setSession(null);
+    if (res.status === 401) { setSession(null); P.hosting = P.guest = null; }
     throw Object.assign(new Error(problem(data.error)), { status: res.status, party: data.party });
   }
   /** One action at a time, with any problem shown to the person. */
@@ -136,11 +137,24 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   }
 
   /* ---------- loading ---------- */
-  const invited = () => store.get('parties') || []; // parties this device was invited to
-  const forget = (id) => store.set('parties', invited().filter((p) => p.id !== id));
+  const invited = () => mine.get('parties') || []; // parties this device was invited to
+  const forget = (id) => mine.set('parties', invited().filter((p) => p.id !== id));
   async function loadHome() {
-    if (!token()) { P.hosting = null; return; }
-    try { P.hosting = await api('GET', '/me/parties'); } catch (err) { toast(err.message, true); }
+    const who = token();
+    if (!who) { P.hosting = P.guest = null; return; }
+    try {
+      const read = () => Promise.all([api('GET', '/me/parties'), api('GET', '/me/invites')]);
+      let [hosting, guest] = await read();
+      // Invitations opened here before signing in join the account when they are read with it.
+      const fresh = invited().filter((p) => keyOf(p.id) && !linked.has(p.id) && ![...hosting, ...guest].some((x) => x.id === p.id));
+      if (fresh.length) {
+        for (const p of fresh) linked.add(p.id);
+        await Promise.allSettled(fresh.map((p) => api('GET', `/parties/${p.id}`)));
+        [hosting, guest] = await read();
+      }
+      if (token() !== who) return; // signed out in the meantime
+      Object.assign(P, { hosting, guest });
+    } catch (err) { toast(err.message, true); }
     if (P.page === 'home') redraw();
   }
   async function load() {
@@ -149,7 +163,8 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       const party = await api('GET', `/parties/${id}`);
       const [notes, photos] = party.publicView ? [[], []] : await Promise.all([api('GET', `/parties/${id}/notifications`), api('GET', `/parties/${id}/photos`)]);
       if (P.id !== id) return;
-      if (!party.isOrganizer) store.set('parties', [...invited().filter((p) => p.id !== id), { id, title: party.title, start: starts(party), theme: party.theme }]);
+      // A host who is signed out sees the party as a guest does, but was not invited to it.
+      if (!party.isOrganizer && !P.party?.isOrganizer) mine.set('parties', [...invited().filter((p) => p.id !== id), { id, title: party.title, start: starts(party), theme: party.theme }]);
       Object.assign(P, { party, notes, photos, error: null, locked: null });
       P.rsvp ||= party.me && answerOf(party);
     } catch (err) {
@@ -162,7 +177,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     alertGuest(P.notes);
   }
   const answerOf = ({ me, stops }) => ({
-    status: me.rsvp?.status || 'yes', plusOnes: me.rsvp?.plusOnes || 0, email: me.rsvp?.email ?? (store.get('myEmail') || email()), message: me.rsvp?.message || '',
+    status: me.rsvp?.status || 'yes', plusOnes: me.rsvp?.plusOnes || 0, email: me.rsvp?.email ?? (mine.get('myEmail') || email()), message: me.rsvp?.message || '',
     stops: me.rsvp?.attendingStops?.length ? me.rsvp.attendingStops : stops.map((s) => s.id),
   });
   async function poll() {
@@ -193,7 +208,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   document.addEventListener('visibilitychange', poll);
 
   /* ---------- emergencies ---------- */
-  const isSafe = (n) => (store.get('acked') || []).includes(n.id);
+  const isSafe = (n) => (mine.get('acked') || []).includes(n.id);
   const pinned = (notes) => notes.find((n) => n.priority === 'emergency' && Date.now() - Date.parse(n.createdAt) < PINNED);
   function alertGuest(notes) {
     const note = P.party && !P.party.isOrganizer && pinned(notes);
@@ -209,7 +224,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     if (!answer) { closed.add(note.id); return; }
     await run(async () => {
       await api('POST', `/parties/${id}/notifications/${note.id}/ack`);
-      store.set('acked', [...(store.get('acked') || []), note.id].slice(-500));
+      mine.set('acked', [...(mine.get('acked') || []), note.id].slice(-500));
       toast(tr('Thanks. The organizer knows you are OK.'));
       const notes = await api('GET', `/parties/${id}/notifications`);
       if (P.id === id) { P.notes = notes; redraw(); }
@@ -241,7 +256,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   /* ---------- home ---------- */
   function homeView() {
     const hosting = P.hosting || [], ids = new Set(hosting.map((p) => p.id));
-    const guest = invited().filter((p) => !ids.has(p.id)).sort((a, b) => a.start.localeCompare(b.start));
+    const guest = [...(P.guest || []), ...invited().filter((p) => !P.guest?.some((x) => x.id === p.id))].filter((p) => !ids.has(p.id)).sort((a, b) => a.start.localeCompare(b.start));
     const rows = (list, mine) => `<div class="list">${list.map((p) => `<div class="party"><a href="#/p/${esc(p.id)}">${thumb(p.theme, p.start)}<span><b>${esc(p.title)}</b><small>${dayOf(p.start)}, ${clock(p.start)}</small></span>${mine ? I.right : ''}</a>${mine ? '' : `<button class="ico" data-p="forget" data-x="${esc(p.id)}" aria-label="${tr('Remove {name} from this list', { name: esc(p.title) })}">${I.close}</button>`}</div>`).join('')}</div>`;
     return page(`
       <section class="inv welcome d-confetti"><p class="script">${tr('Celebrate together')}</p><h2>${tr('Invitations, RSVPs and every stop of the party')}</h2><button class="btn" data-p="new">${tr('Create an invitation')}</button></section>
@@ -253,9 +268,11 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   }
 
   /* ---------- create and edit ---------- */
-  const draftKey = () => (P.page === 'edit' ? `partyDraft:${P.id}` : 'partyDraft');
+  let writer = ''; // the account that is writing P.draft. Only that account gets it back
+  const draftKey = () => `partyDraft:${writer}:${P.page === 'edit' ? P.id : 'new'}`;
   /** What was typed before going to Google to sign in, once. */
   function savedDraft() {
+    writer = email();
     const saved = sessionStorage.getItem(draftKey());
     sessionStorage.removeItem(draftKey());
     return saved && JSON.parse(saved);
@@ -266,7 +283,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     const picked = day(), now = new Date();
     let start = new Date(picked.y, picked.m - 1, picked.d, 19);
     if (start.toDateString() === now.toDateString() || start < now) start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, 19);
-    return { title: '', hostName: store.get('myName') || '', description: '', dressCode: '', theme: 'confetti', stops: [{ name: '', address: '', notes: '', start: field(start), end: field(new Date(+start + 7200000)) }] };
+    return { title: '', hostName: mine.get('myName') || '', description: '', dressCode: '', theme: 'confetti', stops: [{ name: '', address: '', notes: '', start: field(start), end: field(new Date(+start + 7200000)) }] };
   }
   const editDraft = (p) => ({ title: p.title, hostName: p.hostName, description: p.description, dressCode: p.dressCode, theme: p.theme, stops: p.stops.map((s) => ({ ...s, start: field(new Date(s.start)), end: field(new Date(s.end)) })) });
   function formView() {
@@ -307,15 +324,16 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   const card = (p) => `<section class="inv big d-${esc(p.theme)}"><p class="script">${tr('You’re invited to')}</p><h2>${esc(p.title)}</h2><i class="orn"></i><p class="day">${dayOf(starts(p))}</p><p>${clock(starts(p))} – ${sameDay(starts(p), ends(p)) ? '' : `${dayOf(ends(p))}, `}${clock(ends(p))}</p>
     <p class="place">${esc(p.stops[0].name)}${p.stops.length > 1 ? ` ${tr('and {n} more', { n: p.stops.length - 1 })}` : ''}</p>${p.stops[0].address ? `<p>${esc(p.stops[0].address)}</p>` : ''}<p>${hostedBy(p)}</p>${p.dressCode ? `<p class="dress">${tr('Dress code: {text}', { text: esc(p.dressCode) })}</p>` : ''}</section>`;
   const STATUS = () => ({ yes: tr('You’re going!'), maybe: tr('You might come'), no: tr('You can’t make it') });
+  const withGoogle = () => (email() ? '' : `<button type="button" class="more" data-p="signin">${tr('Or continue with Google, to see your answer on any device')}</button>`);
   function reply(p) {
     if (p.publicView) {
       return `<form class="card form" data-form="join"><h2>${tr('Will you attend?')}</h2><p class="hint">${email() ? tr('Answering as {email}. Only the host sees who is coming.', { email: esc(email()) }) : tr('Add your name and answer. Only the host sees who is coming.')}</p>
-        ${input('f.name', email() ? tr('Your name (optional)') : tr('Your name'), { value: P.f.name ?? store.get('myName') ?? '', max: 80, required: !email(), autocomplete: 'name' })}${answers()}
-        ${email() ? '' : `<button type="button" class="more" data-p="signin">${tr('Or continue with Google, to see your answer on any device')}</button>`}</form>`;
+        ${input('f.name', email() ? tr('Your name (optional)') : tr('Your name'), { value: P.f.name ?? mine.get('myName') ?? '', max: 80, required: !email(), autocomplete: 'name' })}${answers()}
+        ${withGoogle()}</form>`;
     }
     if (p.isOrganizer) return `<div class="card form"><h2>${tr('Invite your guests')}</h2><p class="hint">${tr('Each guest gets a private link. They see head counts, never who else is invited.')}</p><button class="btn" data-p="tab" data-x="guests">${tr('Add guests')}</button></div>`;
     const { me } = p;
-    return `<form class="card form" data-form="quick"><h2>${tr('Hi {name}!', { name: esc(me.name) })}</h2><p class="hint">${tr('This is your personal invite. Please don’t forward it.')}</p>${me.rsvp ? `<p class="mine"><b>${STATUS()[me.rsvp.status]}${me.rsvp.plusOnes ? ` +${me.rsvp.plusOnes}` : ''}</b><button type="button" class="more" data-p="tab" data-x="guests">${tr('Change')}</button></p>` : `<p><b>${tr('Will you attend?')}</b></p>${answers()}`}</form>`;
+    return `<form class="card form" data-form="quick"><h2>${tr('Hi {name}!', { name: esc(me.name) })}</h2><p class="hint">${tr('This is your personal invite. Please don’t forward it.')}</p>${me.rsvp ? `<p class="mine"><b>${STATUS()[me.rsvp.status]}${me.rsvp.plusOnes ? ` +${me.rsvp.plusOnes}` : ''}</b><button type="button" class="more" data-p="tab" data-x="guests">${tr('Change')}</button></p>` : `<p><b>${tr('Will you attend?')}</b></p>${answers()}`}${withGoogle()}</form>`;
   }
   function stopItem(p, s, i) {
     const t = new Date().toISOString(), live = s.start <= t && t < s.end;
@@ -411,7 +429,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     const { id } = P;
     if (P.party.publicView) {
       saveKey(id, (await api('POST', `/parties/${id}/join`, { name })).key);
-      if (name) store.set('myName', name);
+      if (name) mine.set('myName', name);
     }
     await sendAnswer(id, { status, email: email() });
     thank(status);
@@ -425,12 +443,12 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       P.f.link = '';
       go(`/p/${m[1]}${m[2] ? `?k=${m[2]}` : ''}`);
     },
-    join: (value) => answer(value || 'yes', (P.f.name ?? store.get('myName') ?? '').trim()),
+    join: (value) => answer(value || 'yes', (P.f.name ?? mine.get('myName') ?? '').trim()),
     quick: (value) => answer(value || 'yes'),
     async rsvp() {
       const r = P.rsvp;
       await sendAnswer(P.id, { status: r.status, plusOnes: r.plusOnes, attendingStops: r.stops, email: r.email.trim(), message: r.message });
-      store.set('myEmail', r.email.trim());
+      mine.set('myEmail', r.email.trim());
       thank(r.status);
     },
     async save() {
@@ -439,7 +457,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       const body = { ...d, stops: d.stops.map((s) => ({ ...s, start: new Date(s.start).toISOString(), end: new Date(s.end).toISOString() })) };
       const edit = P.page === 'edit';
       const party = await api(edit ? 'PUT' : 'POST', edit ? `/parties/${P.id}` : '/parties', body);
-      if (!edit) store.set('myName', d.hostName.trim());
+      if (!edit) mine.set('myName', d.hostName.trim());
       P.draft = null;
       P.party = null;
       P.hosting = null;
@@ -478,7 +496,11 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   const actions = {
     new() { if (token()) go('/new'); else openAccount(tr, { reason: tr('Sign in with Google to create your party. Guests never need an account.'), returnTo: '/new' }); },
     signin: () => openAccount(tr),
-    forget(x) { forget(x); redraw(); },
+    forget: (x) => run(async () => {
+      if (P.guest?.some((p) => p.id === x)) { await api('DELETE', `/me/invites/${x}`); P.guest = P.guest.filter((p) => p.id !== x); }
+      forget(x);
+      redraw();
+    }),
     retry() { P.error = null; redraw(); load(); },
     design(x) { P.draft.theme = x; redraw(); },
     addstop() {
@@ -559,7 +581,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       const [path, query] = hash.split(/\?(.*)/s), q = new URLSearchParams(query);
       if (path === '/signed-in') {
         if (q.get('token') && signingIn()) { setSession({ token: q.get('token'), email: q.get('email') || '' }); toast(tr('Signed in as {email}', { email: q.get('email') })); } else toast(q.get('error') ? problem(q.get('error')) : tr('Sign-in did not work. Please try again.'), true);
-        Object.assign(P, { hosting: null, party: null, id: null });
+        Object.assign(P, { hosting: null, guest: null, party: null, id: null });
         const to = q.get('return') || '/';
         return /^\/(today|muhurat|calendar|\d{4}-\d\d-\d\d)$/.test(to) ? `#${to.slice(1)}` : `#${to.startsWith('/signed-in') ? '/' : to}`;
       }
@@ -579,8 +601,12 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       if (next === 'home') loadHome();
     },
     signedOut() {
-      Object.assign(P, { hosting: null, party: null, rsvp: null, draft: null });
-      if (P.id) load();
+      keys = {};
+      // Back to the list, so that nothing of the last account stays on the page.
+      Object.assign(P, { route: '/', page: 'home', id: null, party: null, notes: [], photos: [], error: null, locked: null, rsvp: null, hosting: null, guest: null, draft: null, f: {} });
+      linked.clear();
+      if (showing()) location.replace('#/');
+      loadHome();
     },
     draw() {
       const at = document.activeElement, { id, selectionStart: a, selectionEnd: b } = at;

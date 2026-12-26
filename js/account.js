@@ -8,9 +8,29 @@ const GOOGLE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4"
 let session = store.get('session'); // { token, email }
 export const token = () => session?.token;
 export const email = () => session?.email || '';
+
+/** What the party pages keep on this device: invitations, their keys, answered alerts, and the name and email last typed.
+    Each account has its own, so the next person to use the browser does not see them. */
+const own = (k) => (session ? `${k}:${email()}` : k);
+export const mine = { get: (k) => store.get(own(k)), set: (k, v) => store.set(own(k), v) };
+/** What was opened before signing in moves to the account. */
+function adopt() {
+  if (!session) return;
+  for (const k of ['parties', 'inviteKeys', 'acked', 'myName', 'myEmail']) {
+    const before = store.get(k), has = mine.get(k);
+    if (!before) continue;
+    if (k === 'parties') mine.set(k, [...(has || []).filter((p) => !before.some((b) => b.id === p.id)), ...before]);
+    else if (k === 'acked') mine.set(k, [...(has || []), ...before]);
+    else if (k === 'inviteKeys') mine.set(k, { ...has, ...before });
+    else mine.set(k, has || before);
+    store.set(k, null);
+  }
+}
+adopt();
 export function setSession(value) {
   session = value;
   store.set('session', value);
+  adopt();
 }
 export const accountIcon = () => (session ? `<b>${esc(email()[0]?.toUpperCase() || '?')}</b>` : PERSON);
 
@@ -40,7 +60,7 @@ export function openAccount(tr, { reason = '', returnTo } = {}) {
     : `<p>${reason || tr('Sign in to create and manage parties. The calendar works without an account.')}</p><button class="btn google" id="sign-in">${GOOGLE}${tr('Continue with Google')}</button>`;
   if (!$('account').open) $('account').showModal();
 }
-/** Wires up the sheet. `changed` runs after signing out. */
+/** Wires up the sheet. `changed` runs after signing out, here or in another tab. */
 export function startAccount(changed) {
   const box = $('account');
   box.addEventListener('click', async (e) => {
@@ -48,5 +68,14 @@ export function startAccount(changed) {
     if (id === 'sign-in') return signIn(back);
     if (id === 'sign-out') { await signOut(); box.close(); changed(); }
     if (id === 'account-done') box.close();
+  });
+  addEventListener('storage', (e) => {
+    if (e.key !== 'session' && e.key !== null) return;
+    const old = email();
+    session = store.get('session');
+    if (!old || old === email()) return;
+    dispatchEvent(new Event('beforesignin')); // a half-written invitation waits for its own account
+    box.close();
+    changed();
   });
 }

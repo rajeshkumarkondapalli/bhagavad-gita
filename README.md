@@ -43,7 +43,8 @@ The function needs `DATABASE_URL`, which Vercel sets when the Neon database is c
 It comes from the separate `party-buddy` repository, with its Flutter app rewritten as part of this site.
 
 - **Organizers** sign in with Google, then create a party, add guests, send updates and emergency alerts, and can delete the party.
-- **Guests** never need an account. Each gets a private link (`/#/p/<id>?k=<key>`), or uses the public link if the organizer leaves it on. They see head counts, never who else is invited.
+- **Guests** never need an account. Each gets a private link (`/#/p/<id>?k=<key>`), or uses the public link if the organizer leaves it on. They see head counts, never who else is invited. A guest who signs in anyway finds the invitations they opened under “You’re invited”, on any device.
+- **Accounts are kept apart.** Only the account that created a party can change it, delete it or see its guests; the server checks this on every request. What the browser remembers is kept for each account, so signing out hides it from the next person.
 - Updates and alerts arrive by checking every 15 seconds, so they only reach people who have the party open.
 
 `vercel.json` sends `/api/auth`, `/api/me` and `/api/parties` to `api/party.js`. Parties and sign-ins are kept in the `howdie_party_store` table in the same Neon database as the visits, made on first use. If `KV_REST_API_URL` and `KV_REST_API_TOKEN` are set, Upstash Redis is used instead. Use the same values as the `party-buddy` site to share its parties.
