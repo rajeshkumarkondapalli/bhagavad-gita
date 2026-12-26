@@ -327,7 +327,7 @@ const about = () => `<div class="about"><p>${tr('Times are worked out from the p
 /* ---------- render ---------- */
 let shown = '';
 const themeColor = () => { document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--a').trim(); };
-const TABS = [['party', 'Home'], ['invites', 'Invitations'], ['today', 'Today'], ['calendar', 'Calendar']];
+const TABS = [['party', 'Home'], ['today', 'Today'], ['calendar', 'Calendar'], ['invites', 'Invitations']];
 function tabbar() {
   $('tabbar').setAttribute('aria-label', tr('Sections'));
   const at = state.view === 'party' ? party.tab() : state.view;

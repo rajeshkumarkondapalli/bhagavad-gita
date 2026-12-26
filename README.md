@@ -7,7 +7,7 @@ A static website that works out the date and place in the browser, then shows:
 - the Vedic panchang and the good and bad times for that place
 - a calendar of festivals for any month
 
-It has four tabs along the bottom. The site opens on the first, **Home**, which plans parties (invitations, guests, RSVPs, stops, updates and photo links) and lists today’s and the next festivals below them. **Invitations** has every party the person created or was invited to, past ones too. **Today** and **Calendar** hold everything above.
+It has four tabs along the bottom. The site opens on the first, **Home**, which plans parties (invitations, guests, RSVPs, stops, updates and photo links) and lists today’s and the next festivals below them. **Today** and **Calendar** hold everything above. **Invitations**, the last, has every party the person created or was invited to, past ones too, and opens a pasted invite link.
 
 All of it reads in English, Telugu, Tamil, Kannada and Hindi. The language button is at the top right.
 
