@@ -275,7 +275,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       ${hosting.length ? `<section><h2 class="head">${tr('You’re hosting')}</h2>${rows(hosting, true)}</section>` : ''}
       ${guest.length ? `<section><h2 class="head">${tr('You’re invited')}</h2>${rows(guest, false)}</section>` : ''}
       ${P.hosting && !all.hosting.length && !all.guest.length ? `<p class="empty">${tr('No parties yet. Create your first invitation.')}</p>` : ''}`,
-    pasteForm(), ...festivals());
+    ...festivals());
   }
 
   /* ---------- the Invitations tab: everything created and received, to come and past ---------- */
