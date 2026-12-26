@@ -203,7 +203,18 @@ ul.points { padding-left: 20px; display: grid; gap: 10px; }
 .up .t { color: var(--soft); font-size: 15px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--faith); }
 
+/* folding lists of times */
+.fold summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; list-style: none; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary .head { padding-bottom: 0; }
+.fold summary svg { width: 20px; height: 20px; margin-right: 4px; flex: none; color: var(--soft); }
+.fold[open] > summary { margin-bottom: 6px; }
+.fold[open] > summary svg { rotate: 180deg; }
+
 /* calendar */
+#month { padding-top: 34px; scroll-margin-top: -18px; }
+#to-month { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; }
+#to-month svg { width: 15px; height: 15px; }
 .month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .month h2 { font-size: 24px; }
 .month button { width: 44px; height: 44px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; }
