@@ -263,6 +263,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
   .faiths { width: fit-content; max-width: 100%; }
   .faiths button { padding: 0 26px; }
   .cols { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; }
+  .cols > .col:first-child:nth-last-child(3) { grid-column: 1 / -1; } /* Home: the parties, then the festivals side by side */
   .sheet { padding-top: 28px; }
   .card { padding: 24px; }
   dialog { margin: auto; border-radius: 28px; }
