@@ -2,6 +2,7 @@
 // The address says what is open: #/ (home), #/invitations, #/new, #/p/<id>, #/p/<id>/edit. A guest's link adds ?k=<their key>,
 // and ?tab=updates opens one part of a party. The API is server/party.js.
 import { $, esc, icon, store } from './util.js';
+import { draw } from './art.js';
 import { token, email, mine, setSession, signingIn, openAccount } from './account.js';
 
 const POLL = 15000; // ms between checks for updates while a party is open
@@ -269,13 +270,12 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   function homeView() {
     const all = lists(), hosting = all.hosting.filter((p) => !isPast(p)), guest = all.guest.filter((p) => !isPast(p));
     const rows = (list, mine) => `<div class="list">${list.map((p) => partyRow(p, mine)).join('')}</div>`;
-    return page(`
-      <section class="inv welcome d-confetti"><p class="script">${tr('Celebrate together')}</p><h2>${tr('Invitations, RSVPs and every stop of the party')}</h2><button class="btn" data-p="new">${tr('Create an invitation')}</button></section>
-      ${guide() ? `<p class="about"><a href="${guide()}">${tr('How party invitations work')}</a></p>` : ''}
-      ${hosting.length ? `<section><h2 class="head">${tr('You’re hosting')}</h2>${rows(hosting, true)}</section>` : ''}
-      ${guest.length ? `<section><h2 class="head">${tr('You’re invited')}</h2>${rows(guest, false)}</section>` : ''}
-      ${P.hosting && !all.hosting.length && !all.guest.length ? `<p class="empty">${tr('No parties yet. Create your first invitation.')}</p>` : ''}`,
-    ...festivals());
+    const yours = [hosting.length && `<section><h2 class="head">${tr('You’re hosting')}</h2>${rows(hosting, true)}</section>`, guest.length && `<section><h2 class="head">${tr('You’re invited')}</h2>${rows(guest, false)}</section>`].filter(Boolean);
+    return `<div class="field welcome"><div class="toran"></div><div class="wrap"><div><h1>${tr('Utsav Day, Send Invite and Celebrate..!')}</h1><button class="btn" data-p="new">${I.plus}${tr('Create an invitation')}</button></div>
+        <div class="fan" aria-hidden="true">${[['garden', 'pookalam'], ['sunset', 'kite'], ['elegant', 'diya']].map(([theme, art]) => `<div class="inv d-${theme}">${draw(art)}${theme === 'elegant' ? `<p class="script">${tr('You’re invited to')}</p><i class="orn"></i>` : ''}</div>`).join('')}</div></div></div>
+      <div class="sheet"><div class="wrap home">${yours.length ? `<div class="yours">${yours.join('')}</div>` : ''}${festivals()}
+        <section><h2 class="head">${tr('Pick a design')}<small>${tr('Your guests see this card first.')}</small></h2><div class="designs">${Object.entries(THEMES).map(([id, name]) => `<button data-p="start" data-x="${id}" class="inv d-${id}">${themeName(name)}</button>`).join('')}</div>
+          ${guide() ? `<p class="about"><a href="${guide()}">${tr('How party invitations work')}</a></p>` : ''}</section></div></div>`;
   }
 
   /* ---------- the Invitations tab: everything created and received, to come and past ---------- */
@@ -324,6 +324,9 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     } else {
       if (!token()) return page(`<div class="card form"><h2>${tr('Create an invitation')}</h2><p>${tr('Sign in with Google to create your party. Guests never need an account.')}</p><button class="btn" data-p="signin">${tr('Sign in')}</button></div>`);
       P.draft ||= savedDraft() || newDraft();
+      const design = sessionStorage.getItem('partyDesign'); // picked on Home, maybe before signing in
+      if (design) P.draft.theme = design;
+      sessionStorage.removeItem('partyDesign');
     }
     const d = P.draft;
     return `<form data-form="save">${page(`
@@ -526,6 +529,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   const actions = {
     new() { if (token()) go('/new'); else openAccount(tr, { reason: tr('Sign in with Google to create your party. Guests never need an account.'), returnTo: '/new' }); },
     signin: () => openAccount(tr),
+    start(x) { sessionStorage.setItem('partyDesign', x); actions.new(); },
     forget: (x) => run(async () => {
       if (P.guest?.some((p) => p.id === x)) { await api('DELETE', `/me/invites/${x}`); P.guest = P.guest.filter((p) => p.id !== x); }
       forget(x);
@@ -608,7 +612,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
       if (P.page === 'new') return { title: tr('New invitation') };
       if (P.page === 'edit') return { title: tr('Edit invitation'), sub: P.party && esc(P.party.title) };
       if (P.page === 'party') return { title: esc(P.party?.title || P.locked?.title || tr('Invitation')), sub: P.party && `${dayOf(starts(P.party))}, ${clock(starts(P.party))}` };
-      return { title: tr('Utsav Day, Send Invite and Celebrate..!') };
+      return {};
     },
     /** Opens an address such as /p/abc. Gives back another one if the browser should go there instead. */
     open(hash) {

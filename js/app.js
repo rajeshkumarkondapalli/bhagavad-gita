@@ -108,12 +108,12 @@ const party = createParty({
   tr: (text, values) => tr(text, values),
   date: (d, o) => L.date(d, o),
   day: () => state.date,
-  // Two columns under the parties: today's festivals, then the next ones. Each opens in the calendar.
+  // Under the parties: today's festivals, then the next ones. Each opens in Today.
   festivals: () => {
     const today = now(), events = dayEvents(today, state.place).flatMap((g) => g.events);
     const list = events.some((e) => !e.daily) ? events.filter((e) => !e.daily) : events;
-    return [`<section><h2 class="head">${tr('Festivals on this day')}<small>${D(today, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h2><div class="list">${list.map((e) => eventRow({ ...e, date: key(today) })).join('')}</div></section>`,
-      `<section><h2 class="head">${tr('Coming up')}</h2><div class="list">${upcoming(today, state.place, 5).map(eventRow).join('')}</div></section>`];
+    return `<section><h2 class="head">${tr('Festivals on this day')}<small>${D(today, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h2><div class="feasts">${list.map((e) => festivalCard({ ...e, date: key(today) }, 'wide')).join('')}</div></section>
+      <section><div class="headrow"><h2 class="head">${tr('Coming up')}</h2><button class="more" data-view="calendar">${tr('Calendar')}${ICONS.right}</button></div><div class="posters">${upcoming(today, state.place, 6).map((e) => festivalCard(e, 'poster')).join('')}</div></section>`;
   },
   guide: () => (embedded ? '' : `${folder()}party-invitations/`),
   redraw: () => { if (state.view === 'party') render(); },
@@ -197,6 +197,11 @@ const eventRow = (e) => {
   const c = L.content(e.id);
   return `<button class="up" data-go="${e.date}" data-faith="${e.religion}" data-id="${e.id}" style="${paint(c.c)};--faith:${RELIGIONS[e.religion].color}">${draw(c.art)}<span><b>${c.t}</b><small><i class="dot"></i> ${tr(RELIGIONS[e.religion].name)}${e.days > 1 ? `, ${tr('{n} days', { n: e.days })}` : ''}</small></span><span class="t">${D(fromKey(e.date), { day: 'numeric', month: 'short' })}<br>${daysAway(e.date)}</span></button>`;
 };
+/** A festival as a coloured card on Home: `wide` for today, `poster` for the ones to come. */
+const festivalCard = (e, shape) => {
+  const c = L.content(e.id);
+  return `<button class="feast ${shape}" data-go="${e.date}" data-faith="${e.religion}" data-id="${e.id}" style="${paint(c.c)}">${draw(c.art)}<span><b>${c.t}</b><small>${tr(RELIGIONS[e.religion].name)}${e.days > 1 ? `, ${tr('{n} days', { n: e.days })}` : ''}</small>${shape === 'poster' ? `<small class="when">${D(fromKey(e.date), { day: 'numeric', month: 'short' })} · ${daysAway(e.date)}</small>` : ''}</span></button>`;
+};
 const nowCard = () => { const s = nowStatus(); return `<div class="now ${s.kind}"><h3>${s.title}</h3><p>${s.detail}</p>${s.next ? `<p class="next">${s.next}</p>` : ''}</div>`; };
 const statusLine = () => { const s = nowStatus(); return `<i class="${s.kind}"></i><span><b>${s.title}</b> ${s.detail.split('. ')[0]}</span>${ICONS.right}`; };
 function until(list) { const x = list[0]; return tr('until {time}', { time: TD(x.end) }); }
@@ -234,10 +239,14 @@ addEventListener('appinstalled', () => { document.querySelector('.install')?.rem
 const accountButton = () => `<button class="pill round" id="account-btn" aria-label="${email() ? tr('Account, signed in as {email}', { email: esc(email()) }) : tr('Sign in')}">${accountIcon()}</button>`;
 const langButton = () => `<button class="pill" id="lang-btn" aria-label="${tr('Change language, now {name}', { name: LANGS[L.code] })}">${ICONS.lang}</button>`;
 const placeButton = () => `<button class="pill" id="place-btn" aria-label="${tr('Change place, now {place}', { place: placeName() })}">${ICONS.pin}<span>${placeName()}</span></button>`;
-/** The list of parties has the festivals of the place below it, so it shows the place. A party's own pages do not. */
+/** Home has the festivals of the place, so its bar shows the place. Its heading is lower down, beside the cards. A party's own pages show neither. */
 function partyHeader() {
+  if (party.home()) {
+    $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar"><img class="logo" src="icon.svg" alt=""><div class="tools">${langButton()}${placeButton()}${accountButton()}</div></div></div></div>`;
+    return;
+  }
   const { title, sub } = party.heading();
-  $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar${party.home() ? ' two' : ''}"><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div><div class="tools">${langButton()}${party.home() ? placeButton() : ''}${accountButton()}</div></div></div></div>`;
+  $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar"><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div><div class="tools">${langButton()}${accountButton()}</div></div></div></div>`;
   $('top').firstChild.style.paddingBottom = party.bare() ? '38px' : '';
 }
 function header() {
