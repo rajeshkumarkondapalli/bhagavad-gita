@@ -75,7 +75,7 @@ export default {
     'No clear daytime stretch on this day': 'ಈ ದಿನ ಹಗಲಿನಲ್ಲಿ ದೋಷವಿಲ್ಲದ ಸಮಯವಿಲ್ಲ',
     'Best daytime': 'ಹಗಲಿನ ಉತ್ತಮ ಸಮಯ',
     'None clear': 'ಇಲ್ಲ',
-    'see Muhurat': 'ಮುಹೂರ್ತ ಪುಟ ನೋಡಿ',
+    'see Muhurat': 'ಮುಹೂರ್ತ ನೋಡಿ',
     'All good and bad times': 'ಎಲ್ಲ ಒಳ್ಳೆಯ, ಕೆಟ್ಟ ಸಮಯಗಳು',
     'Coming up': 'ಮುಂಬರುವ ಹಬ್ಬಗಳು',
     '{place}, sunrise {a}, sunset {b}': '{place}, ಸೂರ್ಯೋದಯ {a}, ಸೂರ್ಯಾಸ್ತ {b}',

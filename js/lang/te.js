@@ -75,7 +75,7 @@ export default {
     'No clear daytime stretch on this day': 'ఈ రోజు పగటిపూట దోషం లేని సమయం లేదు',
     'Best daytime': 'పగటి ఉత్తమ సమయం',
     'None clear': 'లేదు',
-    'see Muhurat': 'ముహూర్తం పేజీ చూడండి',
+    'see Muhurat': 'ముహూర్తం చూడండి',
     'All good and bad times': 'మంచి, చెడు సమయాలన్నీ',
     'Coming up': 'రాబోయే పండుగలు',
     '{place}, sunrise {a}, sunset {b}': '{place}, సూర్యోదయం {a}, సూర్యాస్తమయం {b}',

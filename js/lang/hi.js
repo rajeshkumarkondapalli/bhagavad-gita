@@ -75,7 +75,7 @@ export default {
     'No clear daytime stretch on this day': 'इस दिन, दिन में कोई निर्दोष समय नहीं है',
     'Best daytime': 'दिन का श्रेष्ठ समय',
     'None clear': 'कोई नहीं',
-    'see Muhurat': 'मुहूर्त पेज देखें',
+    'see Muhurat': 'मुहूर्त देखें',
     'All good and bad times': 'सभी शुभ और अशुभ समय',
     'Coming up': 'आने वाले त्योहार',
     '{place}, sunrise {a}, sunset {b}': '{place}, सूर्योदय {a}, सूर्यास्त {b}',
