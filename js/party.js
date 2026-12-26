@@ -255,6 +255,10 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   const counts = ({ rsvpSummary: s }) => `<div class="counts">${[[tr('Invited'), s.invited], [tr('Coming'), s.yes], [tr('Maybe'), s.maybe], [tr('Headcount'), s.headcount]].map(([k, n]) => `<div class="tile"><b>${n}</b><span>${k}</span></div>`).join('')}</div>`;
   const page = (...cols) => `<div class="sheet"><div class="wrap ${cols.length > 1 ? 'cols' : 'one'}">${cols.map((c) => `<div class="col">${c}</div>`).join('')}</div></div>`;
 
+  /** The coloured top of a page: a heading under the garland, with what goes beside or below it. */
+  const festive = (title, more = '', sub = '') => `<div class="field festive"><div class="toran"></div><div class="wrap"><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${more}</div></div>`;
+  const nothing = (text, art) => `<div class="empty">${draw(art)}<p>${text}</p></div>`;
+
   /* ---------- home ---------- */
   /** Parties this person hosts and was invited to, soonest first. */
   function lists() {
@@ -265,7 +269,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   const isPast = (p) => (p.end || p.start) < new Date().toISOString();
   const forgetButton = (p) => `<button class="ico" data-p="forget" data-x="${esc(p.id)}" aria-label="${tr('Remove {name} from this list', { name: esc(p.title) })}">${I.close}</button>`;
   const partyRow = (p, mine, more = '', links = '') => `<div class="party"><a href="#/p/${esc(p.id)}">${thumb(p.theme, p.start)}<span><b>${esc(p.title)}</b><small>${dayOf(p.start)}, ${clock(p.start)}</small>${more}</span>${mine ? I.right : ''}</a>${mine ? '' : forgetButton(p)}${links}</div>`;
-  const pasteForm = () => `<form class="card form" data-form="paste"><h2>${tr('Got an invite?')}</h2><p class="hint">${tr('Paste the link your host sent you.')}</p>${input('f.link', tr('Invite link'), { value: P.f.link, max: 500, required: true, autocomplete: 'off' })}<button class="btn">${tr('Open')}</button></form>`;
+  const pasteForm = () => `<form class="card form paste" data-form="paste"><h2>${tr('Got an invite?')}</h2><p class="hint">${tr('Paste the link your host sent you.')}</p>${input('f.link', tr('Invite link'), { value: P.f.link, max: 500, required: true, autocomplete: 'off' })}<button class="btn">${tr('Open')}</button></form>`;
   /** Home lists what is still to come. The Invitations tab has everything. */
   function homeView() {
     const all = lists(), hosting = all.hosting.filter((p) => !isPast(p)), guest = all.guest.filter((p) => !isPast(p));
@@ -281,19 +285,21 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   /* ---------- the Invitations tab: everything created and received, to come and past ---------- */
   function listView() {
     const { hosting, guest } = lists();
-    const tabs = (p, names) => `<nav class="links" aria-label="${esc(p.title)}">${names.map(([tab, name]) => `<a href="#/p/${esc(p.id)}?tab=${tab}">${name}</a>`).join('')}</nav>`;
-    const created = (p) => partyRow(p, true, `<small>${esc(p.place)}</small><small>${[[tr('Coming'), p.rsvpSummary.yes], [tr('Maybe'), p.rsvpSummary.maybe], [tr('Invited'), p.rsvpSummary.invited]].map(([k, n]) => `${k}: ${n}`).join(' · ')}</small>`,
-      tabs(p, [['guests', tr('Guests')], ['updates', tr('Updates')], ['photos', tr('Photos')]]));
-    const received = (p) => partyRow(p, false, `${p.place ? `<small>${esc(p.place)}</small>` : ''}${p.hostName ? `<small>${hostedBy(p)}</small>` : ''}<small><b class="answer ${p.status || ''}">${p.status ? STATUS()[p.status] : tr('No answer yet')}</b></small>`,
-      p.joined ? tabs(p, [['guests', tr('RSVP')], ['updates', tr('Updates')], ['photos', tr('Photos')]]) : '');
-    const group = (title, list, row, none) => {
+    const links = (p, names) => `<nav class="links" aria-label="${esc(p.title)}">${names.map(([tab, name]) => `<a href="#/p/${esc(p.id)}?tab=${tab}">${name}</a>`).join('')}</nav>`;
+    // Each invitation wears its own design.
+    const ticket = (p, lines, state, more, close = '') => `<article class="ticket inv d-${esc(p.theme)}${isPast(p) ? ' past' : ''}"><a href="#/p/${esc(p.id)}"><span class="date"><small>${date(civil(new Date(p.start)), { month: 'short' })}</small><b>${new Date(p.start).getDate()}</b></span><span><b>${esc(p.title)}</b>${[`${dayOf(p.start)}, ${clock(p.start)}`, ...lines].filter(Boolean).map((x) => `<small>${x}</small>`).join('')}</span></a>${close}${state}${more}</article>`;
+    const created = (p) => ticket(p, [esc(p.place)], `<p class="tally">${[[tr('Coming'), p.rsvpSummary.yes], [tr('Maybe'), p.rsvpSummary.maybe], [tr('Invited'), p.rsvpSummary.invited]].map(([k, n]) => `<span><b>${n}</b> ${k}</span>`).join('')}</p>`,
+      links(p, [['guests', tr('Guests')], ['updates', tr('Updates')], ['photos', tr('Photos')]]));
+    const received = (p) => ticket(p, [p.place && esc(p.place), p.hostName && hostedBy(p)], `<p><b class="answer ${p.status || ''}">${p.status ? STATUS()[p.status] : tr('No answer yet')}</b></p>`,
+      p.joined ? links(p, [['guests', tr('RSVP')], ['updates', tr('Updates')], ['photos', tr('Photos')]]) : '', forgetButton(p));
+    const group = (title, list, row, none, art) => {
       const next = list.filter((p) => !isPast(p)), past = list.filter(isPast).reverse();
-      return `<section><h2 class="head">${title}</h2>${next.length ? `<div class="list">${next.map(row).join('')}</div>` : ''}${past.length ? `<h3 class="head past">${tr('Past')}</h3><div class="list">${past.map(row).join('')}</div>` : ''}${list.length ? '' : `<p class="empty">${none}</p>`}</section>`;
+      return `<section><h2 class="head">${title}</h2>${next.length ? `<div class="tickets">${next.map(row).join('')}</div>` : ''}${past.length ? `<h3 class="head past">${tr('Past')}</h3><div class="tickets">${past.map(row).join('')}</div>` : ''}${list.length ? '' : nothing(none, art)}</section>`;
     };
-    return page(`${token() ? '' : `<div class="card form"><p>${tr('Sign in to see every invitation you created or received, on any device.')}</p><button class="btn" data-p="signin">${tr('Sign in')}</button></div>`}
-      ${token() && !P.hosting ? '' : token() ? group(tr('Created by you'), hosting, created, tr('You have not created an invitation yet.')) : ''}
-      <button class="btn${token() ? '' : ' quiet'}" data-p="new">${tr('Create an invitation')}</button>`,
-    `${group(tr('Received'), guest, received, tr('No invitations received yet. Open the link a host sent you, and it stays here.'))}${pasteForm()}`);
+    return `${festive(tr('Invitations'), `<button class="btn" data-p="new">${I.plus}${tr('Create an invitation')}</button>`)}<div class="sheet"><div class="wrap home">
+      ${token() ? '' : `<div class="card form signin"><p>${tr('Sign in to see every invitation you created or received, on any device.')}</p><button class="btn" data-p="signin">${tr('Sign in')}</button></div>`}
+      ${P.hosting && token() ? group(tr('Created by you'), hosting, created, tr('You have not created an invitation yet.'), 'pookalam') : ''}
+      ${group(tr('Received'), guest, received, tr('No invitations received yet. Open the link a host sent you, and it stays here.'), 'diya')}${pasteForm()}</div></div>`;
   }
 
   /* ---------- create and edit ---------- */
@@ -316,7 +322,8 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     return { title: '', hostName: mine.get('myName') || '', description: '', dressCode: '', theme: 'confetti', stops: [{ name: '', address: '', notes: '', start: field(start), end: field(new Date(+start + 7200000)) }] };
   }
   const editDraft = (p) => ({ title: p.title, hostName: p.hostName, description: p.description, dressCode: p.dressCode, theme: p.theme, stops: p.stops.map((s) => ({ ...s, start: field(new Date(s.start)), end: field(new Date(s.end)) })) });
-  function formView() {
+  const formView = () => festive(P.page === 'edit' ? tr('Edit invitation') : tr('New invitation'), '', P.page === 'edit' && P.party ? esc(P.party.title) : '') + formBody();
+  function formBody() {
     if (P.page === 'edit') {
       if (!P.party) return waiting();
       if (!P.party.isOrganizer) return page(`<p class="card">${tr('Only the organizer can change this party.')}</p>`);
@@ -352,7 +359,7 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   const waiting = () => {
     if (P.locked) return page(`<div class="card form center"><h2>${esc(P.locked.title)}</h2><p>${hostedBy(P.locked)}</p><p>${tr('This party is invite-only. Open the personal link the host sent you.')}</p>${token() ? '' : `<button class="btn quiet" data-p="signin">${tr('I’m the organizer')}</button>`}</div>`);
     if (P.error) return page(`<div class="card form center"><p>${P.error.status === 404 ? tr('This party does not exist, or it was deleted.') : esc(P.error.message)}</p><button class="btn" data-p="retry">${tr('Try again')}</button></div>`);
-    return page(`<p class="empty">${tr('Opening the party…')}</p>`);
+    return page(nothing(tr('Opening the party…'), 'diya'));
   };
   const card = (p) => `<section class="inv big d-${esc(p.theme)}"><p class="script">${tr('You’re invited to')}</p><h2>${esc(p.title)}</h2><i class="orn"></i><p class="day">${dayOf(starts(p))}</p><p>${clock(starts(p))} – ${sameDay(starts(p), ends(p)) ? '' : `${dayOf(ends(p))}, `}${clock(ends(p))}</p>
     <p class="place">${esc(p.stops[0].name)}${p.stops.length > 1 ? ` ${tr('and {n} more', { n: p.stops.length - 1 })}` : ''}</p>${p.stops[0].address ? `<p>${esc(p.stops[0].address)}</p>` : ''}<p>${hostedBy(p)}</p>${p.dressCode ? `<p class="dress">${tr('Dress code: {text}', { text: esc(p.dressCode) })}</p>` : ''}</section>`;
@@ -396,11 +403,11 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     const stops = r && r.status !== 'no' && p.stops.length > 1 ? p.stops.filter((s) => r.attendingStops.includes(s.id)).map((s) => s.name).join(', ') : '';
     const state = i.revoked ? tr('Link switched off') : !r ? (i.openedAt ? tr('Opened, no answer yet') : tr('Not opened yet')) : `${{ yes: tr('Coming'), maybe: tr('Maybe'), no: tr('Can’t come') }[r.status]}${r.plusOnes ? ` +${r.plusOnes}` : ''}`;
     const lines = [i.contact, i.selfJoined && tr('Joined with the public link'), stops, r?.email !== i.contact && r?.email, r?.message && `“${r.message}”`].filter(Boolean);
-    return `<div class="guest ${i.revoked ? 'off' : r?.status || ''}"><span><b>${name}</b><small class="state">${state}</small>${lines.map((x) => `<small>${esc(x)}</small>`).join('')}</span>${i.revoked ? '' : `<span class="acts"><button class="ico" data-p="invite" data-x="${esc(i.id)}" aria-label="${tr('Send the link to {name}', { name })}">${I.share}</button><button class="ico" data-p="revoke" data-x="${esc(i.id)}" aria-label="${tr('Switch off the link of {name}', { name })}">${I.trash}</button></span>`}</div>`;
+    return `<div class="guest ${i.revoked ? 'off' : r?.status || ''}"><span class="num" aria-hidden="true" style="background:${COLORS[[...i.name].reduce((n, ch) => n + ch.codePointAt(0), 0) % COLORS.length]}">${esc([...i.name][0]?.toUpperCase() || '')}</span><span><b>${name}</b><small class="state">${state}</small>${lines.map((x) => `<small>${esc(x)}</small>`).join('')}</span>${i.revoked ? '' : `<span class="acts"><button class="ico" data-p="invite" data-x="${esc(i.id)}" aria-label="${tr('Send the link to {name}', { name })}">${I.share}</button><button class="ico" data-p="revoke" data-x="${esc(i.id)}" aria-label="${tr('Switch off the link of {name}', { name })}">${I.trash}</button></span>`}</div>`;
   }
   function guestsTab(p) {
     const list = [...p.invites].sort((a, b) => a.revoked - b.revoked);
-    return page(`${counts(p)}<section><h2 class="head">${tr('Guests')}</h2>${list.length ? `<div class="list">${list.map((i) => guestRow(p, i)).join('')}</div>` : `<p class="empty">${tr('No guests yet')}</p>`}</section>`,
+    return page(`${counts(p)}<section><h2 class="head">${tr('Guests')}</h2>${list.length ? `<div class="list">${list.map((i) => guestRow(p, i)).join('')}</div>` : nothing(tr('No guests yet'), 'pookalam')}</section>`,
       `<form class="card form" data-form="guest"><h2>${tr('Add a guest')}</h2><p class="hint">${tr('Each guest gets a private link. They see head counts, never who else is invited.')}</p>${input('f.guest', tr('Name'), { value: P.f.guest, max: 80, required: true, autocomplete: 'off' })}${input('f.contact', tr('Email or phone (optional, only you see it)'), { value: P.f.contact, autocomplete: 'off' })}<button class="btn">${tr('Add and send invite')}</button></form>
       <div class="card form"><label class="switch"><span><b>${tr('Public link')}</b><small>${p.openLink ? tr('Anyone with the party link can see the invitation and answer.') : tr('Invite-only. Guests need the personal link you send them.')}</small></span><input type="checkbox" role="switch" id="public" data-p="public"${p.openLink ? ' checked' : ''}></label>${p.openLink ? `<button class="btn quiet" data-p="share">${tr('Share the public link')}</button>` : ''}</div>`);
   }
@@ -428,24 +435,23 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
     const list = P.notes.map((n) => `<div class="${n.priority === 'emergency' ? 'urgent' : ''}"><span><b>${esc(noteText(n))}</b><small>${ago(n.createdAt)}${n.priority === 'emergency' ? `, ${safe(n)}` : ''}</small></span><button class="ico" data-p="sharenote" data-x="${esc(n.id)}" aria-label="${tr('Share')}">${I.share}</button></div>`).join('');
     const send = p.isOrganizer ? `<form class="card form ${P.f.emergency ? 'danger' : ''}" data-form="send"><h2>${tr('Message all guests')}</h2>${area('f.message', tr('Message'), P.f.message || '', 500, P.f.emergency ? '' : tr('Running 15 minutes late!'))}<label class="switch"><span><b>${tr('Emergency alert')}</b><small>${tr('Fills the screen, and guests confirm they are OK.')}</small></span><input type="checkbox" role="switch" id="urgent" data-p="urgent"${P.f.emergency ? ' checked' : ''}></label><button class="btn">${P.f.emergency ? tr('Send emergency alert') : tr('Send message')}</button></form>`
       : `<p class="about">${tr('Keep this page open for live updates. Alerts only reach guests who have it open.')}</p>`;
-    return page(list ? `<div class="list">${list}</div>` : `<p class="empty">${tr('No updates yet')}</p>`, send);
+    return page(list ? `<div class="list">${list}</div>` : nothing(tr('No updates yet'), 'diya'), send);
   }
   function photosTab(p) {
     const groups = [...p.stops.map((s) => [s.name, P.photos.filter((x) => x.stopId === s.id)]), [tr('Whole party'), P.photos.filter((x) => !p.stops.some((s) => s.id === x.stopId))]].filter(([, l]) => l.length);
-    return page(groups.map(([name, l]) => `<section><h2 class="head">${esc(name)}</h2><div class="list">${l.map((x) => `<div><a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b><small>${x.addedBy === 'You' ? tr('Shared by you') : x.addedBy === 'A guest' ? tr('Shared by a guest') : tr('Shared by {name}', { name: esc(x.addedBy) })}</small></a><span class="acts"><button class="ico" data-p="sharephoto" data-x="${esc(x.id)}" aria-label="${tr('Share')}">${I.share}</button>${p.isOrganizer ? `<button class="ico" data-p="dropphoto" data-x="${esc(x.id)}" aria-label="${tr('Remove')}">${I.trash}</button>` : ''}</span></div>`).join('')}</div></section>`).join('') || `<p class="empty">${tr('No albums shared yet')}</p>`,
+    return page(groups.map(([name, l]) => `<section><h2 class="head">${esc(name)}</h2><div class="list">${l.map((x) => `<div><a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b><small>${x.addedBy === 'You' ? tr('Shared by you') : x.addedBy === 'A guest' ? tr('Shared by a guest') : tr('Shared by {name}', { name: esc(x.addedBy) })}</small></a><span class="acts"><button class="ico" data-p="sharephoto" data-x="${esc(x.id)}" aria-label="${tr('Share')}">${I.share}</button>${p.isOrganizer ? `<button class="ico" data-p="dropphoto" data-x="${esc(x.id)}" aria-label="${tr('Remove')}">${I.trash}</button>` : ''}</span></div>`).join('')}</div></section>`).join('') || nothing(tr('No albums shared yet'), 'kite'),
       `<form class="card form" data-form="photo"><h2>${tr('Share a photo album')}</h2><p class="hint">${tr('Paste a shared album link from Google Photos, iCloud, Dropbox or Drive.')}</p>${input('f.album', tr('Album name'), { value: P.f.album, max: 120, required: true, autocomplete: 'off' })}${input('f.url', tr('Link'), { type: 'url', value: P.f.url, max: 2000, required: true, placeholder: 'https://' })}
       <label class="fld"><span>${tr('Taken at')}</span><select id="f-f-stop" data-f="f.stop"><option value="">${tr('Whole party')}</option>${p.stops.map((s) => `<option value="${esc(s.id)}"${P.f.stop === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label><button class="btn">${tr('Add album')}</button></form>`);
   }
   function partyView() {
     const p = P.party;
-    if (!p) return waiting();
-    const tools = `<div class="tools"><a class="pill round" href="#/invitations" aria-label="${tr('All parties')}">${I.back}</a><span></span>${p.isOrganizer ? `<a class="pill round" href="#/p/${esc(p.id)}/edit" aria-label="${tr('Edit')}">${I.edit}</a><button class="pill round" data-p="delete" aria-label="${tr('Delete party')}">${I.trash}</button>` : ''}<button class="pill round" data-p="share" aria-label="${tr('Share')}">${I.share}</button></div>`;
+    if (!p) return festive(esc(P.locked?.title || tr('Invitation'))) + waiting();
     const urgent = pinned(P.notes);
     const banner = urgent ? `<div class="banner">${I.alert}<span><b>${esc(urgent.message)}</b><small>${ago(urgent.createdAt)}, ${safe(urgent)}</small></span>${p.isOrganizer || isSafe(urgent) ? '' : `<button class="pill" data-p="alert">${tr('I’m OK')}</button>`}</div>` : '';
     const names = { invitation: tr('Invitation'), guests: p.isOrganizer ? tr('Guests') : tr('RSVP'), updates: tr('Updates'), photos: tr('Photos') };
     const tabs = p.publicView ? '' : `<div class="faiths" role="tablist" aria-label="${esc(p.title)}">${TABS.map((t) => `<button role="tab" id="ptab-${t}" data-p="tab" data-x="${t}" aria-selected="${P.tab === t}">${names[t]}</button>`).join('')}</div>`;
     const body = p.publicView || P.tab === 'invitation' ? invitationTab(p) : P.tab === 'updates' ? updatesTab(p) : P.tab === 'photos' ? photosTab(p) : p.isOrganizer ? guestsTab(p) : rsvpTab(p);
-    return `<div class="field"><div class="wrap partytop">${tools}${banner}${tabs}</div></div>${body}`;
+    return `${festive(esc(p.title), banner + tabs, `${dayOf(starts(p))}, ${clock(starts(p))}`)}${body}`;
   }
 
   /* ---------- actions ---------- */
@@ -599,20 +605,19 @@ export function createParty({ tr, date, day, festivals, guide, redraw, showing }
   });
 
   return {
-    /** The page's own cards start right under the header, except in a party, which has its tabs there. */
     home: () => P.page === 'home',
     /** Which of the two tabs the page belongs to, and where each was left. */
     tab: () => (['home', 'new'].includes(P.page) ? 'party' : 'invites'),
     last: (tab) => left[tab],
     editing: () => P.page === 'edit',
     keepDraft,
-    bare: () => P.page !== 'party' || !P.party,
-    heading() {
-      if (P.page === 'list') return { title: tr('Invitations') };
-      if (P.page === 'new') return { title: tr('New invitation') };
-      if (P.page === 'edit') return { title: tr('Edit invitation'), sub: P.party && esc(P.party.title) };
-      if (P.page === 'party') return { title: esc(P.party?.title || P.locked?.title || tr('Invitation')), sub: P.party && `${dayOf(starts(P.party))}, ${clock(starts(P.party))}` };
-      return {};
+    /** What the top bar holds beside the language and the account: the way back, and what can be done with the open party. */
+    bar() {
+      const p = P.party, round = (href, label, art) => `<a class="pill round" href="${href}" aria-label="${label}">${art}</a>`;
+      if (P.page === 'edit') return { left: round(`#/p/${esc(P.id)}`, tr('Invitation'), I.back), right: '' };
+      if (P.page !== 'party') return { left: '<img class="logo" src="icon.svg" alt="">', right: '' };
+      const host = p?.isOrganizer ? `${round(`#/p/${esc(p.id)}/edit`, tr('Edit'), I.edit)}<button class="pill round" data-p="delete" aria-label="${tr('Delete party')}">${I.trash}</button>` : '';
+      return { left: round('#/invitations', tr('All parties'), I.back), right: p ? `${host}<button class="pill round" data-p="share" aria-label="${tr('Share')}">${I.share}</button>` : '' };
     },
     /** Opens an address such as /p/abc. Gives back another one if the browser should go there instead. */
     open(hash) {
