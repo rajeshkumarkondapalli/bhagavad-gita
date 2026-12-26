@@ -49,6 +49,8 @@ h1, h2, h3 { font-family: var(--round); line-height: 1.12; text-wrap: balance; }
 .pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #top .tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 #go-today { flex: none; }
+#top .bar:not(.two) .tools { flex: none; }
+@media (min-width: 700px) { #top .tools { flex: none; } #place-btn { max-width: 240px; } }
 @media (max-width: 699px) { #top .two { flex-direction: column-reverse; align-items: stretch; gap: 6px; } #go-today { margin-right: auto; } }
 #lang-btn { padding: 0; width: 44px; flex: none; justify-content: center; }
 #lang-btn svg { width: 22px; height: 22px; }

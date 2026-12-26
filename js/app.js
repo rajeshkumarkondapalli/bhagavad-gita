@@ -232,9 +232,11 @@ addEventListener('appinstalled', () => { document.querySelector('.install')?.rem
 /* ---------- views ---------- */
 const accountButton = () => `<button class="pill round" id="account-btn" aria-label="${email() ? tr('Account, signed in as {email}', { email: esc(email()) }) : tr('Sign in')}">${accountIcon()}</button>`;
 const langButton = () => `<button class="pill" id="lang-btn" aria-label="${tr('Change language, now {name}', { name: LANGS[L.code] })}">${ICONS.lang}</button>`;
+const placeButton = () => `<button class="pill" id="place-btn" aria-label="${tr('Change place, now {place}', { place: placeName() })}">${ICONS.pin}<span>${placeName()}</span></button>`;
+/** The list of parties has the festivals of the place below it, so it shows the place. A party's own pages do not. */
 function partyHeader() {
   const { title, sub } = party.heading();
-  $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar"><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${langButton()}${accountButton()}</div></div></div>`;
+  $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar${party.home() ? ' two' : ''}"><div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div><div class="tools">${langButton()}${party.home() ? placeButton() : ''}${accountButton()}</div></div></div></div>`;
   $('top').firstChild.style.paddingBottom = party.bare() ? '38px' : '';
 }
 function header() {
@@ -244,7 +246,7 @@ function header() {
   $('top').innerHTML = `<div class="field"><div class="wrap"><div class="bar two"><div><h1><span class="sr">${tr('Festivals and panchang for')} </span>${D(state.date, { weekday: 'long' })}</h1><p class="sub">${D(state.date, { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
     <div class="tools">${key(state.date) === today ? '' : `<button class="pill" id="go-today">${tr('Today')}</button>`}
     ${langButton()}
-    <button class="pill" id="place-btn" aria-label="${tr('Change place, now {place}', { place: placeName() })}">${ICONS.pin}<span>${placeName()}</span></button>
+    ${placeButton()}
     ${accountButton()}</div></div>
     <div class="week"><button class="step" id="prev-day" aria-label="${tr('Previous day')}">${ICONS.left}</button>${days.map((d) => { const k = key(d); return `<button data-day="${k}" class="${k === key(state.date) ? 'on' : ''} ${k === today ? 'cur' : ''} ${big.has(k) ? 'has' : ''}" aria-label="${D(d, { weekday: 'long', day: 'numeric', month: 'long' })}${big.has(k) ? `, ${tr('festival')}` : ''}"${k === key(state.date) ? ' aria-current="date"' : ''}>${D(d, { weekday: 'short' })}<b>${d.d}</b><i></i></button>`; }).join('')}<button class="step" id="next-day" aria-label="${tr('Next day')}">${ICONS.right}</button></div></div></div>`;
 }
