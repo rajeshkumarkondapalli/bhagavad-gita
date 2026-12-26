@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createApp } from '../server/party.js';
-import { FileStore, NeonStore, RedisRestStore } from '../server/store.js';
+import { ConflictError, FileStore, NeonStore, RedisRestStore } from '../server/store.js';
 import { buildCalendar } from '../server/ics.js';
 
 let server;
@@ -500,7 +500,9 @@ test('NeonStore creates its table, keeps key order and expires sign-ins', async 
     let rows = [];
     if (query.startsWith('CREATE')) table = new Map();
     else if (!table) return Response.json({ message: 'no such table', code: '42P01' }, { status: 400 });
+    else if (query.includes('DO NOTHING')) { if (!table.has(params[0])) { table.set(params[0], [...params, null]); rows = [['k']]; } }
     else if (query.startsWith('INSERT')) table.set(params[0], params);
+    else if (query.startsWith('UPDATE')) { if (table.get(params[0])?.[1] === params[2]) { table.get(params[0])[1] = params[1]; rows = [['k']]; } }
     else if (query.startsWith('SELECT') && table.has(params[0])) rows = [[table.get(params[0])[1]]];
     else if (query.includes('WHERE key')) table.delete(params[0]);
     return Response.json({ fields: [{ name: 'value', dataTypeID: 25 }], rows, rowCount: rows.length, command: 'X', rowAsArray: true });
@@ -514,6 +516,60 @@ test('NeonStore creates its table, keeps key order and expires sign-ins', async 
   await store.set('session:y', { email: 'a@b.c' }, { ttlSeconds: 60 });
   assert.equal(String(table.get('session:y')[2]), '60');
   assert.equal(queries.at(-1), 'DELETE');
+  await checkSwaps(store);
   await store.del('party:x');
   assert.equal(await store.getParty('x'), null);
+});
+
+// Two requests that read the same party: the second save is refused, not written over the first.
+async function checkSwaps(store) {
+  await store.putParty({ id: 'swap', n: 0 });
+  const [a, b] = [await store.getParty('swap'), await store.getParty('swap')];
+  await store.putParty(Object.assign(a, { n: 1 }));
+  await assert.rejects(store.putParty(Object.assign(b, { n: 2 })), ConflictError);
+  await store.putParty(Object.assign(a, { n: 3 }));
+  assert.equal((await store.getParty('swap')).n, 3);
+  await store.del('party:swap');
+  await assert.rejects(store.putParty(a), ConflictError, 'a deleted party does not come back');
+  await store.update('organizer:swap', (ids) => [...(ids || []), 'one']);
+  await store.update('organizer:swap', (ids) => [...(ids || []), 'two']);
+  assert.deepEqual(await store.get('organizer:swap'), ['one', 'two']);
+}
+
+test('FileStore and RedisRestStore refuse to save over a change', async () => {
+  await checkSwaps(new FileStore(null));
+  const data = new Map();
+  const run = ([name, ...a]) => {
+    if (name === 'GET') return data.get(a[0]) ?? null;
+    if (name === 'DEL') return Number(data.delete(a[0]));
+    if (name === 'SET') return a[2] === 'NX' && data.has(a[0]) ? null : (data.set(a[0], a[1]), 'OK');
+    assert.equal(name, 'EVAL');
+    const [, , key, old, next] = a;
+    return data.get(key) === old ? (data.set(key, next), 1) : 0;
+  };
+  await checkSwaps(new RedisRestStore({ url: 'https://redis.example', token: 't', fetchImpl: async (_, { body }) => Response.json({ result: run(JSON.parse(body)) }) }));
+});
+
+test('guests who join and answer at the same moment are all kept', async (t) => {
+  // Every read and save takes a moment, as with a real database.
+  class SlowStore extends FileStore {
+    async read(key) { const text = await super.read(key); await new Promise((r) => { setTimeout(r, 2); }); return text; }
+  }
+  const slow = http.createServer(createApp({ store: new SlowStore(null), env, fetchImpl: fakeGoogle }));
+  await new Promise((r) => slow.listen(0, r));
+  const usual = base;
+  t.after(() => { base = usual; slow.close(); });
+  base = `http://127.0.0.1:${slow.address().port}`;
+  const { app: { token } } = await googleFlow('ok:busy@example.com');
+  const made = await Promise.all([1, 2, 3].map(() => api('POST', '/api/parties', { token, body: { ...sampleParty(), openLink: true } })));
+  assert.equal((await api('GET', '/api/me/parties', { token })).json.length, 3);
+  const path = `/api/parties/${made[0].json.id}`;
+  const answers = await Promise.all(Array.from({ length: 6 }, async (_, i) => {
+    const { json: { key } } = await api('POST', `${path}/join`, { body: { name: `Guest ${i}` } });
+    assert.equal((await api('POST', `${path}/join`, { key, body: { name: `Guest ${i}` } })).json.key, key, 'joining again is the same guest');
+    return api('POST', `${path}/rsvps`, { key, body: { status: 'yes' } });
+  }));
+  assert.deepEqual(answers.map((r) => r.status), Array(6).fill(200));
+  const { invited, yes } = (await api('GET', path, { token })).json.rsvpSummary;
+  assert.deepEqual([invited, yes], [6, 6]);
 });
