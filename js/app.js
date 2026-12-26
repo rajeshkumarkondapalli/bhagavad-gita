@@ -14,6 +14,7 @@ const ICONS = {
   left: icon('<path d="M15 5l-7 7 7 7"/>'), right: icon('<path d="M9 5l7 7-7 7"/>'),
   today: icon('<path d="M12 3c3.500 3.800 4.500 5.600 4.500 7.500a4.500 4.500 0 0 1-9 0C7.500 8.600 8.500 6.800 12 3z"/><path d="M3 17h18c-1 2.800-4 4-9 4s-8-1.200-9-4z"/>'),
   party: icon('<path d="M4 11l8-7 8 7v8.500a1 1 0 0 1-1 1h-4.500V15h-5v5.500H5a1 1 0 0 1-1-1z"/>'),
+  invites: icon('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/>'),
   calendar: icon('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
 };
 
@@ -90,7 +91,7 @@ const now = () => civil(Date.now(), state.place.tz);
 state.date = now();
 function readHash() {
   const h = location.hash.slice(1) || '/'; // the site opens on Home, with the festivals below it
-  if (h.startsWith('/')) { // Home and its party pages, or the way back from Google
+  if (h.startsWith('/')) { // Home, Invitations and the party pages, or the way back from Google
     const next = party.open(h);
     if (!next) { state.view = 'party'; return; }
     history.replaceState(null, '', next);
@@ -326,10 +327,11 @@ const about = () => `<div class="about"><p>${tr('Times are worked out from the p
 /* ---------- render ---------- */
 let shown = '';
 const themeColor = () => { document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--a').trim(); };
-const TABS = [['party', 'Home'], ['today', 'Today'], ['calendar', 'Calendar']];
+const TABS = [['party', 'Home'], ['invites', 'Invitations'], ['today', 'Today'], ['calendar', 'Calendar']];
 function tabbar() {
   $('tabbar').setAttribute('aria-label', tr('Sections'));
-  $('tabbar').innerHTML = TABS.map(([v, n]) => `<button id="tab-${v}" data-view="${v}"${state.view === v ? ' aria-current="page"' : ''}>${ICONS[v]}<span>${tr(n)}</span></button>`).join('');
+  const at = state.view === 'party' ? party.tab() : state.view;
+  $('tabbar').innerHTML = TABS.map(([v, n]) => `<button id="tab-${v}" data-view="${v}"${at === v ? ' aria-current="page"' : ''}>${ICONS[v]}<span>${tr(n)}</span></button>`).join('');
 }
 function render() {
   document.documentElement.lang = L.code;
@@ -363,10 +365,11 @@ function render() {
   toTimes = false;
   askPlace();
 }
-/** Back to where the visitor was on the Home tab. Tapped again there, it goes to the list of parties, unless a party is being edited. */
-function goParty() {
-  if (state.view !== 'party') location.hash = party.route();
-  else if (!party.editing()) location.hash = '/';
+/** Back to where the visitor was on the Home or Invitations tab. Tapped again there, it goes to the start of that tab, unless a party is being edited. */
+function goParty(tab) {
+  if (state.view !== 'party') location.hash = party.last(tab);
+  else if (tab !== party.tab()) { party.keepDraft(); location.hash = party.last(tab); }
+  else if (!party.editing()) location.hash = tab === 'invites' ? '/invitations' : '/';
   scrollTo(0, 0);
 }
 function go(view) {
@@ -397,7 +400,7 @@ document.addEventListener('click', (e) => {
   const d = b.dataset;
   if (b.id === 'account-btn') return openAccount(tr);
   if ('times' in d) return $('muhurat').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  if (d.view) return d.view === 'party' ? goParty() : go(d.view);
+  if (d.view) return ['party', 'invites'].includes(d.view) ? goParty(d.view) : go(d.view);
   if (d.go) {
     pick(fromKey(d.go));
     if (d.faith) {

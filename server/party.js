@@ -119,6 +119,17 @@ function partyView(party) {
   };
 }
 
+// One line in a list of parties.
+const listView = (party) => ({
+  id: party.id,
+  title: party.title,
+  hostName: party.hostName,
+  place: party.stops[0].name,
+  start: party.stops[0].start,
+  end: party.stops.map((s) => s.end).sort().at(-1),
+  theme: party.theme || 'confetti',
+});
+
 function guestView(party, invite) {
   return {
     ...partyView(party),
@@ -375,7 +386,7 @@ function createApp({ store, env = process.env, fetchImpl = globalThis.fetch, now
       const ids = (await store.get(`organizer:${email}`)) || [];
       const parties = (await Promise.all(ids.map((id) => store.getParty(id)))).filter(Boolean);
       return [200, parties
-        .map((p) => ({ id: p.id, title: p.title, start: p.stops[0].start, theme: p.theme || 'confetti' }))
+        .map((p) => ({ ...listView(p), rsvpSummary: rsvpSummary(p) }))
         .sort((a, b) => a.start.localeCompare(b.start))];
     }],
 
@@ -386,7 +397,10 @@ function createApp({ store, env = process.env, fetchImpl = globalThis.fetch, now
       const parties = (await Promise.all(ids.map((id) => store.getParty(id)))).filter(Boolean);
       return [200, parties
         .filter((p) => p.organizerEmail !== email && (isPublic(p) || activeInvites(p).some((i) => i.accountEmail === email)))
-        .map((p) => ({ id: p.id, title: p.title, start: p.stops[0].start, theme: p.theme || 'confetti' }))
+        .map((p) => {
+          const invite = activeInvites(p).find((i) => i.accountEmail === email);
+          return { ...listView(p), joined: Boolean(invite), status: invite?.rsvp?.status || null };
+        })
         .sort((a, b) => a.start.localeCompare(b.start))];
     }],
 

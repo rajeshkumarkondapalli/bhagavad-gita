@@ -631,7 +631,9 @@ test('invitations a guest opened are listed in their account, and only there', a
   assert.deepEqual(await list(meena), [], 'nothing before the link is opened');
 
   await api('GET', `/api/parties/${party.id}`, { token: meena, key });
-  assert.deepEqual(await list(meena), [party.id]);
+  const [line] = (await api('GET', '/api/me/invites', { token: meena })).json;
+  assert.deepEqual(line, { id: party.id, title: 'Birthday Bash', hostName: 'Sam', place: 'Dinner', start: '2026-10-10T18:00:00.000Z', end: '2026-10-11T01:00:00.000Z', theme: 'confetti', joined: true, status: null });
+  assert.deepEqual((await api('GET', '/api/me/parties', { token: adminToken })).json[0].rsvpSummary, { invited: 1, yes: 0, maybe: 0, no: 0, headcount: 0 });
   // Another device: only the account, with a guest's view.
   const there = (await api('GET', `/api/parties/${party.id}`, { token: meena })).json;
   assert.equal(there.me.name, 'Meena');
