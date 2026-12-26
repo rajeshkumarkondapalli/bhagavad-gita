@@ -74,7 +74,11 @@ After changing any English text, change it in these files too, then run `npm run
 
 ## Search engines
 
-`npm run pages` writes a plain HTML page for each festival into `festivals/`, and into `te/`, `ta/`, `kn/` and `hi/` for the other languages, with `sitemap.xml` and `robots.txt`. Run it after changing `js/content/` or the festival rules. A test fails if the pages are out of date.
+`npm run pages` writes a plain HTML page for each festival into `festivals/`, and into `te/`, `ta/`, `kn/` and `hi/` for the other languages, with `sitemap.xml` and `robots.txt`. Run it after changing `js/content/` or the festival rules.
+
+It also writes `party-invitations/` in each language, which describes the invitations. Its words are in `scripts/party-text.mjs`; change them when the features change. Parties themselves are private: their addresses come after a `#`, which search engines leave out, they are never in the sitemap, and `vercel.json` marks everything under `/api/` as not for search.
+
+A test fails if the pages are out of date.
 
 The web address and the years shown are at the top of `scripts/build-pages.mjs`. If the site moves to another domain, change `SITE` there and run it again. It also updates `index.html`.
 

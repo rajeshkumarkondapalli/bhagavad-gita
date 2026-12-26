@@ -113,6 +113,7 @@ const party = createParty({
     return [`<section><h2 class="head">${tr('Festivals on this day')}<small>${D(today, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h2><div class="list">${list.map((e) => eventRow({ ...e, date: key(today) })).join('')}</div></section>`,
       `<section><h2 class="head">${tr('Coming up')}</h2><div class="list">${upcoming(today, state.place, 5).map(eventRow).join('')}</div></section>`];
   },
+  guide: () => (embedded ? '' : `${folder()}party-invitations/`),
   redraw: () => { if (state.view === 'party') render(); },
   showing: () => state.view === 'party',
 });
@@ -205,6 +206,8 @@ function moonTile(p) {
 let installPrompt = null; // Chrome, Edge and Samsung Internet hand us their install dialog
 let installHelp = false;
 const embedded = self !== top;
+/** Where the plain pages of the chosen language are. */
+const folder = () => (L.code === 'en' ? '' : `${L.code}/`);
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installSteps() {
@@ -318,7 +321,7 @@ function calendarView() {
     <div class="chips" role="group" aria-label="${tr('Show one religion')}"><button id="f-all" data-filter="" aria-pressed="${!state.filter}">${tr('All')}</button>${Object.entries(RELIGIONS).map(([id, r]) => `<button id="f-${id}" data-filter="${id}" aria-pressed="${state.filter === id}" style="--faith:${r.color}"><i class="dot"></i>${tr(r.name)}</button>`).join('')}</div>
   </div><div class="col"><section><h2 class="head">${D(m, { month: 'long' })}</h2>${list.length ? `<div class="list">${list.map(eventRow).join('')}</div>` : `<p class="card">${tr('No festivals this month for this religion.')}</p>`}</section>${about()}</div></div></div>`;
 }
-const about = () => `<div class="about"><p>${tr('Times are worked out from the positions of the Sun and Moon for {place}, with the Lahiri ayanamsa. Temples and communities may follow another rule, so a festival can fall a day either side.', { place: placeName() })}</p><p>${tr('Muslim dates follow the Umm al-Qura calendar, one day later in South Asia, and depend on the sighting of the moon. Jewish and Muslim days begin at sunset the evening before.')}</p><p>${tr('The poems were written for this site. Stories are short retellings of tradition.')}</p>${embedded ? '' : `<p><a href="${L.code === 'en' ? '' : `${L.code}/`}festivals/">${tr('All festivals, with dates and stories')}</a></p>`}<p>${tr('City data: city-timezones, from SimpleMaps. Astronomy: Astronomy Engine by Don Cross.')}</p></div>`;
+const about = () => `<div class="about"><p>${tr('Times are worked out from the positions of the Sun and Moon for {place}, with the Lahiri ayanamsa. Temples and communities may follow another rule, so a festival can fall a day either side.', { place: placeName() })}</p><p>${tr('Muslim dates follow the Umm al-Qura calendar, one day later in South Asia, and depend on the sighting of the moon. Jewish and Muslim days begin at sunset the evening before.')}</p><p>${tr('The poems were written for this site. Stories are short retellings of tradition.')}</p>${embedded ? '' : `<p><a href="${folder()}festivals/">${tr('All festivals, with dates and stories')}</a></p>`}<p>${tr('City data: city-timezones, from SimpleMaps. Astronomy: Astronomy Engine by Don Cross.')}</p></div>`;
 
 /* ---------- render ---------- */
 let shown = '';

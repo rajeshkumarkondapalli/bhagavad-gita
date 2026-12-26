@@ -135,3 +135,27 @@ test('every language covers the whole site', async () => {
     assert.deepEqual(wrong, [], code);
   }
 });
+
+test('the party invitations page has the same parts in every language', async () => {
+  const { PARTY_TEXT } = await import('../scripts/party-text.mjs');
+  const { LANGS } = await import('../js/lang/index.js');
+  const shape = (x) => (typeof x === 'string' ? '' : Array.isArray(x) ? x.map(shape) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, shape(v)])));
+  const strings = (x) => (typeof x === 'string' ? [x] : Object.values(x).flatMap(strings));
+  const script = { te: /[\u0c00-\u0c7f]/, ta: /[\u0b80-\u0bff]/, kn: /[\u0c80-\u0cff]/, hi: /[\u0900-\u097f]/ };
+  assert.deepEqual(Object.keys(PARTY_TEXT), Object.keys(LANGS));
+  for (const [code, t] of Object.entries(PARTY_TEXT)) {
+    assert.deepEqual(shape(t), shape(PARTY_TEXT.en), code);
+    assert.ok(t.description.length <= 160, `${code} description is ${t.description.length} long`);
+    for (const [k, r] of Object.entries(script)) for (const s of strings(t)) assert.equal(r.test(s.replace(/[\u0964\u0965]/g, '')), k === code, `${code}: ${s}`);
+  }
+});
+
+test('search engines are told about the party page, never about a party', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { build } = await import('../scripts/build-pages.mjs');
+  const urls = [...build()['sitemap.xml'].matchAll(/<loc>([^<]+)/g)].map((m) => m[1]);
+  assert.equal(urls.filter((u) => u.endsWith('/party-invitations/')).length, 5);
+  assert.deepEqual(urls.filter((u) => /[#?]|\/p\/|\/api\//.test(u)), []);
+  const { headers } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.deepEqual(headers.find((h) => h.source === '/api/(.*)').headers, [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]);
+});

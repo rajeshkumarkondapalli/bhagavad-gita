@@ -197,6 +197,7 @@ export default {
     'Festivals': 'பண்டிகைகள்',
     'Breadcrumb': 'பக்கப் பாதை',
     'Today’s panchang': 'இன்றைய பஞ்சாங்கம்',
+    'Invite family and friends': 'குடும்பத்தையும் நண்பர்களையும் அழையுங்கள்',
     'All festivals': 'எல்லாப் பண்டிகைகளும்',
     'every lunar month': 'ஒவ்வொரு சந்திர மாதமும்',
     'every week': 'ஒவ்வொரு வாரமும்',
