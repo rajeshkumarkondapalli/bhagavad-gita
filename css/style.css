@@ -547,4 +547,4 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .fests b { overflow-wrap: anywhere; }
 :is(:lang(te), :lang(kn), :lang(ta), :lang(hi)) .fests b { font-size: 14px; line-height: 1.35; }
 @media (max-width: 380px) { .week { gap: 0; } .week button { font-size: 11px; } .week .step { flex-basis: 26px; } }
-@media (max-width: 899px) { .fests button:lang(ta) { flex-basis: 146px; } }
+@media (max-width: 899px) { .fests button { flex-basis: 128px; } :lang(ta) .fests button { flex-basis: 146px; } }
