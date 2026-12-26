@@ -54,8 +54,8 @@ It comes from the separate `party-buddy` repository, with its Flutter app rewrit
 Until this is done, the sign-in button says that it is not set up yet, and no one can create a party.
 
 1. In [Google Cloud Console](https://console.cloud.google.com), set up the OAuth consent screen (External), then publish it or add your test users.
-2. Under Credentials, create an OAuth client ID of type *Web application* with the redirect URI `https://www.howdie.si/api/auth/callback/google`. It must match exactly.
-3. In Vercel, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `APP_URL=https://www.howdie.si`, then redeploy.
+2. Under Credentials, create an OAuth client ID of type *Web application* with the redirect URI `https://www.utsavday.com/api/auth/callback/google`. It must match exactly.
+3. In Vercel, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `APP_URL=https://www.utsavday.com`, then redeploy.
 
 Google only returns to that address, so sign-in does not work on preview deployments. To try it on your computer, add `http://localhost:8080/api/auth/callback/google` as another redirect URI and set the first two variables before `npm start`.
 
